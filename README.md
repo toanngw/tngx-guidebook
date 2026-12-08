@@ -13,13 +13,13 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000>. Normal development and production both require a Supabase session to open the handbook. The Login screen shows a configuration message when the public settings are missing or invalid. The authenticated home and Account screen are available in P1.3. Tour, stop, and note management come in later milestones.
+Open <http://localhost:3000>. Normal development and production both require a Supabase session to open the handbook. The Login screen shows a configuration message when the public settings are missing or invalid. Explore lists your saved tours. Use **New tour** to create a tour and **Stop library** to create or edit reusable stops. A tour’s itinerary can attach existing stops, add a new stop, move stops up or down, and detach stops. Note authoring is planned for P1.5.
 
 To reopen the approved illustrative UI without signing in, start a separate development server with `GUIDEBOOK_PREVIEW=1 npm run dev`. The sign-in screen in that mode is read-only, and the preview editor keeps changes only while that screen is open. Production builds ignore the preview switch.
 
 ## Supabase setup
 
-The foundation migration is applied to `guidebook` (`nkembzvhhigkvfogfrrj`). The Supabase CLI labels this target `production`. Local and remote migration history both show `20261208000000`. The five application tables, ownership policies, profile trigger and private `handbook-images` bucket were verified in the hosted catalog. P1.3 hosted integration testing passed.
+Both migrations are applied to `guidebook` (`nkembzvhhigkvfogfrrj`), which the Supabase CLI labels `production`. The CLI and MCP confirmed `20261208000000` for the foundation and `20261208000100` for itinerary reorder. The hosted catalog confirms the reorder function’s execution grants, the existing RLS and unique-position constraint, and the private `handbook-images` bucket.
 
 1. In **Authentication → Sign In / Providers**, enable Email and **Confirm email**, and disable public signup and anonymous sign-ins. These settings were verified on the linked project. [Supabase Auth configuration](https://supabase.com/docs/guides/auth/general-configuration)
 2. For a fresh project, verify the linked project reference and run `supabase db push --remote --dry-run`. After approval, apply the reviewed [foundation migration](supabase/migrations/20261208000000_handbook_foundation.sql) with `supabase db push --remote` and verify the version with `supabase migration list --remote`. [Supabase database migrations](https://supabase.com/docs/guides/deployment/database-migrations)
@@ -27,7 +27,7 @@ The foundation migration is applied to `guidebook` (`nkembzvhhigkvfogfrrj`). The
 4. Restart the app. Check invalid and valid sign-in, profile creation, Account, session persistence after reload, token refresh, sign-out, and the redirect from a protected URL after sign-out.
 5. With separate approval, use two test accounts and synthetic records and images on a disposable hosted Supabase project. Use the publishable key and each user's session to verify own-record access, anonymous denial, cross-owner read/write/delete denial, rejected cross-owner itinerary and note references, and private image isolation through the Data and Storage APIs. Remove the synthetic objects and rows after testing.
 
-The database restricts referenced stops and notes to the same owner. Deleting a tour removes its itinerary links, and deleting a still-attached stop is blocked. Deleting an unassigned stop cascades to its notes. Account deletion requires first removing the account's relational content and deleting its stored files through the Storage API. There is no account-deletion UI. Uploading and content validation will be added with the relevant management flows.
+The database restricts referenced stops and notes to the same owner. Deleting a tour removes its itinerary links, and deleting a still-attached stop is blocked. Deleting an unassigned stop cascades to its notes. Account deletion requires first removing the account's relational content and deleting its stored files through the Storage API. There is no account-deletion UI.
 
 For local SQL regression checks, use a disposable Supabase instance with the migration applied, the standard loopback PostgreSQL port 54322, and a local `psql` client. Run `npm run test:rls`. Its synthetic rows and temporary test policy are inside a rolled-back transaction. The app itself does not require Docker or a local database.
 
@@ -37,17 +37,32 @@ Both test accounts passed hosted SDK authentication and browser sign-in, session
 
 The performance advisor flagged the composite `tour_stops_tour_id_owner_id_fkey` on `public.tour_stops (tour_id, owner_id)` as lacking a covering index. It also reported six indexes without recorded use on the empty hosted schema. See [the P1.3 log](PHASE_1.md#2026-12-08--p13-post-migration-verification) for the index names.
 
+## Tour and stop management
+
+Apply both migrations to a disposable local Supabase database for the complete P1.4 flow. The [itinerary migration](supabase/migrations/20261208000100_swap_itinerary_stops.sql) adds an authenticated, invoker-rights function that swaps two adjacent positions in one statement and rejects stale positions. Hosted installation and the P1.4 smoke test are verified. Future hosted fixture tests require separate approval.
+
+Tour covers use the private `handbook-images` bucket. The app accepts JPEG, PNG, and WebP up to **3 MiB** and checks the file signature before upload. Next.js caps Server Action request bodies at **4 MiB**, leaving room for multipart form data below Vercel’s default 4.5 MB cap. The Storage bucket retains its **5 MiB** limit. Potential future improvements are direct browser uploads to Supabase and client-side image compression. [Vercel payload limit](https://vercel.com/docs/errors/function_payload_too_large)
+
+Each cover uses a randomized path under the signed-in owner’s `tour-covers/` folder and a short-lived signed URL for reads. Image replacement saves the new reference before trying to remove the old object. If cleanup cannot be confirmed, preserve referenced files and compare the owner’s `tour-covers/` listing with their current `tours.cover_path` values using an authenticated client. With other edits paused, remove only confirmed unreferenced files through the Storage API.
+
+P1.4 verification passed lint, TypeScript, formatting, and the production build on Node.js 24.23.0 LTS. Both SQL suites and six multi-connection scenarios passed on disposable PostgreSQL 17.12. Browser flows used a loopback Supabase protocol mock and checked 360 × 800, 390 × 844, 768 × 1024, 1024 × 768, and 1440 × 900. They also covered upload and database-write failures, preservation of the existing cover, and cleanup. Desktop and mobile captures are in `artifacts/p1.4/`.
+
+For hosted smoke testing, first obtain permission for temporary fixtures on the chosen hosted target. Use two approved accounts and the publishable key. With account A, create two tours that share a stop, attach another stop, reorder using two tabs, and confirm persistence after reload. Confirm account B cannot read or change A’s tours, itinerary, or cover. Upload, replace, and remove a cover, check that deleting one tour preserves the shared stop, and delete only the tracked test rows and objects. Verify cleanup and preserve the accounts.
+
+The final P1.4 smoke test ran the local production build against hosted Supabase using two explicitly approved accounts verified by authenticated email and UUID. It passed Tour and Stop CRUD, stop and note counts, shared-stop preservation, two-tab stale reorder rejection, cross-owner denial in both directions, and private cover validation, delivery, replacement, removal, and cleanup. MCP confirmed zero business rows and Storage objects after cleanup, with all three accounts and profiles preserved. The one-time exception for this run has expired. No Vercel deployment was tested.
+
 ## Commands
 
-| Command                | Purpose                                                                      |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| `npm run dev`          | Start the local development server                                           |
-| `npm run lint`         | Run ESLint                                                                   |
-| `npm run typecheck`    | Generate Next.js route types and check TypeScript                            |
-| `npm run format:check` | Check formatting with Prettier                                               |
-| `npm run format`       | Apply Prettier formatting                                                    |
-| `npm run build`        | Create the production build                                                  |
-| `npm run start`        | Serve the production build locally                                           |
-| `npm run test:rls`     | Run SQL ownership and integrity assertions against disposable local Supabase |
+| Command                  | Purpose                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `npm run dev`            | Start the local development server                                           |
+| `npm run lint`           | Run ESLint                                                                   |
+| `npm run typecheck`      | Generate Next.js route types and check TypeScript                            |
+| `npm run format:check`   | Check formatting with Prettier                                               |
+| `npm run format`         | Apply Prettier formatting                                                    |
+| `npm run build`          | Create the production build                                                  |
+| `npm run start`          | Serve the production build locally                                           |
+| `npm run test:rls`       | Run SQL ownership and integrity assertions against disposable local Supabase |
+| `npm run test:itinerary` | Run atomic reorder and stale-position assertions after both local migrations |
 
 See [PHASE_1.md](PHASE_1.md) for progress and verification. Deployment is planned for P1.6.

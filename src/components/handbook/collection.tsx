@@ -18,13 +18,20 @@ import type {
   PreviewTour,
 } from "@/features/preview/fixtures";
 import { noteTypes } from "@/features/preview/note-types";
-import { Cover } from "./cover";
+import { Cover, type CoverSource } from "./cover";
+import type { ReactNode } from "react";
+
+type TourSummary = Pick<
+  PreviewTour,
+  "id" | "title" | "description" | "duration" | "stopIds"
+> & { cover?: CoverSource };
+type StopSummary = Pick<PreviewStop, "id" | "title" | "description">;
 
 export function TourCard({
   tour,
   noteCount,
 }: {
-  tour: PreviewTour;
+  tour: TourSummary;
   noteCount: number;
 }) {
   return (
@@ -36,7 +43,7 @@ export function TourCard({
       >
         <Cover cover={tour.cover} eager />
         <div className="mt-4 flex items-center justify-between gap-4">
-          <h2 className="text-[22px] leading-tight font-semibold tracking-[-0.035em] group-hover:text-accent-foreground">
+          <h2 className="text-[22px] leading-tight font-semibold tracking-[-0.035em] [overflow-wrap:anywhere] group-hover:text-accent-foreground">
             {tour.title}
           </h2>
           <ArrowUpRight
@@ -45,7 +52,7 @@ export function TourCard({
           />
         </div>
         <TourMetadata tour={tour} noteCount={noteCount} />
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
           {tour.description}
         </p>
       </RouteLink>
@@ -57,7 +64,7 @@ export function TourMetadata({
   tour,
   noteCount,
 }: {
-  tour: PreviewTour;
+  tour: TourSummary;
   noteCount?: number;
 }) {
   return (
@@ -65,10 +72,14 @@ export function TourMetadata({
       aria-label="Tour information"
       className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] font-medium text-muted-foreground"
     >
-      <li className="flex items-center gap-1.5">
-        <Clock3 aria-hidden="true" className="size-4" />
-        {tour.duration}
-      </li>
+      {tour.duration && (
+        <li className="flex min-w-0 max-w-full items-center gap-1.5">
+          <Clock3 aria-hidden="true" className="size-4 shrink-0" />
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {tour.duration}
+          </span>
+        </li>
+      )}
       <li className="flex items-center gap-1.5">
         <MapPin aria-hidden="true" className="size-4" />
         {countLabel(tour.stopIds.length, "stop")}
@@ -86,9 +97,11 @@ export function TourMetadata({
 export function ItineraryTimeline({
   itinerary,
   tour,
+  controls,
 }: {
-  itinerary: { stop: PreviewStop; count: number }[];
-  tour: PreviewTour;
+  controls?: (stop: StopSummary, index: number) => ReactNode;
+  itinerary: { stop: StopSummary; count: number }[];
+  tour: TourSummary;
 }) {
   return (
     <ol className="mt-4" aria-label="Stops in itinerary order">
@@ -103,7 +116,10 @@ export function ItineraryTimeline({
           >
             {index + 1}
           </span>
-          <StopRow stop={stop} count={count} tour={tour} />
+          <div className="min-w-0">
+            <StopRow stop={stop} count={count} tour={tour} />
+            {controls?.(stop, index)}
+          </div>
         </li>
       ))}
     </ol>
@@ -115,9 +131,9 @@ function StopRow({
   count,
   tour,
 }: {
-  stop: PreviewStop;
+  stop: StopSummary;
   count: number;
-  tour: PreviewTour;
+  tour: TourSummary;
 }) {
   return (
     <RouteLink
@@ -125,10 +141,10 @@ function StopRow({
       className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-3 motion-safe:transition-colors hover:bg-card sm:px-3"
     >
       <div>
-        <h3 className="text-lg font-semibold tracking-tight group-hover:text-accent-foreground">
+        <h3 className="text-lg font-semibold tracking-tight [overflow-wrap:anywhere] group-hover:text-accent-foreground">
           {stop.title}
         </h3>
-        <p className="mt-1 max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-1 max-w-[65ch] text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
           {stop.description}
         </p>
         <p className="mt-2 text-[13px] font-medium text-accent-foreground">

@@ -16,8 +16,7 @@ export function HandbookNavigation({
 }) {
   const path = usePathname();
   const login = path === "/login";
-  const focused =
-    login || path.endsWith("/edit") || path.endsWith("/notes/new");
+  const focused = login || path.endsWith("/edit") || path.endsWith("/new");
   const reading = path.startsWith("/notes/") && !focused;
   const links = [
     {

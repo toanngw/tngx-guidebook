@@ -9,12 +9,16 @@ export function ConfirmDialog({
   children,
   confirmLabel,
   onConfirm,
+  cancelLabel = "Keep editing",
+  disabled = false,
 }: {
   triggerLabel: string;
   title: string;
   children: ReactNode;
   confirmLabel: string;
   onConfirm: () => void;
+  cancelLabel?: string;
+  disabled?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
@@ -22,7 +26,11 @@ export function ConfirmDialog({
 
   return (
     <>
-      <Button intent="outline" onClick={() => dialog.current?.showModal()}>
+      <Button
+        intent="outline"
+        disabled={disabled}
+        onClick={() => dialog.current?.showModal()}
+      >
         {triggerLabel}
       </Button>
       <dialog
@@ -36,13 +44,13 @@ export function ConfirmDialog({
         </h2>
         <p
           id={description}
-          className="mt-2 text-sm leading-relaxed text-muted-foreground"
+          className="mt-2 text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]"
         >
           {children}
         </p>
         <form method="dialog" className="mt-6 flex flex-wrap justify-end gap-3">
           <Button type="submit" intent="outline" autoFocus>
-            Keep editing
+            {cancelLabel}
           </Button>
           <Button
             onClick={() => {

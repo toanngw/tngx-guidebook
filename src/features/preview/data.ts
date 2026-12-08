@@ -51,15 +51,19 @@ export async function getPreviewData() {
   };
 }
 
-export function stopPath(id: string, tour?: PreviewTour) {
+export function stopPath(id: string, tour?: Pick<PreviewTour, "id">) {
   return withTour(`/stops/${id}`, tour);
 }
 
-export function notePath(id: string, tour?: PreviewTour, edit = false) {
+export function notePath(
+  id: string,
+  tour?: Pick<PreviewTour, "id">,
+  edit = false,
+) {
   return withTour(`/notes/${id}${edit ? "/edit" : ""}`, tour);
 }
 
-export function withTour(path: string, tour?: PreviewTour) {
+export function withTour(path: string, tour?: Pick<PreviewTour, "id">) {
   return tour ? `${path}?tourId=${encodeURIComponent(tour.id)}` : path;
 }
 

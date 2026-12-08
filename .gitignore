@@ -13,3 +13,5 @@ npm-debug.log*
 !.env.example
 
 /artifacts/p1.2/
+
+/artifacts/p1.4/

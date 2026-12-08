@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   experimental: {
     agentUpgrade: false,
+    serverActions: { bodySizeLimit: "4mb" },
   },
 };
 

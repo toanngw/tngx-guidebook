@@ -29,7 +29,7 @@ export function PageHeader({
         {actions}
       </div>
       {description && (
-        <p className="mt-3 max-w-[62ch] text-base leading-relaxed text-muted-foreground">
+        <p className="mt-3 max-w-[62ch] text-base leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
           {description}
         </p>
       )}
@@ -46,7 +46,7 @@ export function Breadcrumb({ href, label }: { href: string; label: string }) {
         className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md text-sm font-medium text-muted-foreground hover:text-accent-foreground"
       >
         <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
-        <span>{label}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
       </RouteLink>
     </nav>
   );

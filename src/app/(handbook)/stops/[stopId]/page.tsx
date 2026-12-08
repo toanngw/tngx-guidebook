@@ -6,10 +6,17 @@ import { Breadcrumb, EmptyState, PageHeader } from "@/components/handbook/page";
 import { buttonClass } from "@/components/ui/button";
 import { countLabel, getPreviewData, withTour } from "@/features/preview/data";
 
+import { handbookSession, stopRecord } from "@/features/management/data";
+import { isPreviewEnabled } from "@/features/preview/mode";
+import { ConfirmAction } from "@/features/management/controls";
+import { deleteStop } from "@/features/management/actions";
+
 export default async function StopDetail({
   params,
   searchParams,
 }: PageProps<"/stops/[stopId]">) {
+  if (!isPreviewEnabled())
+    return <LiveStop id={(await params).stopId} context={await searchParams} />;
   const data = await getPreviewData();
   const stop = data.stop((await params).stopId);
   const tour = data.tourContext((await searchParams).tourId, stop.id);
@@ -57,6 +64,145 @@ export default async function StopDetail({
           <EmptyState title="No notes for this stop">
             Open a draft to try the note editor preview.
           </EmptyState>
+        )}
+      </section>
+    </PageContainer>
+  );
+}
+
+async function LiveStop({
+  id,
+  context,
+}: {
+  id: string;
+  context: { tourId?: string | string[]; notice?: string | string[] };
+}) {
+  const session = await handbookSession();
+  const stop = await stopRecord(session, id);
+  const [links, notes] = await Promise.all([
+    session.db
+      .from("tour_stops")
+      .select("tours!tour_stops_tour_id_owner_id_fkey(id,title)")
+      .eq("owner_id", session.owner)
+      .eq("stop_id", id)
+      .order("tour_id"),
+    session.db
+      .from("notes")
+      .select("id,title,content_text")
+      .eq("owner_id", session.owner)
+      .eq("stop_id", id)
+      .order("updated_at", { ascending: false })
+      .order("id"),
+  ]);
+  if (links.error || notes.error)
+    throw new Error("Could not load this stop’s tours or notes.");
+  const tours = links.data.flatMap((link) => (link.tours ? [link.tours] : []));
+  const tour = tours.find((item) => item.id === context.tourId);
+  return (
+    <PageContainer width="detail" className="pt-5 sm:pt-8">
+      <Breadcrumb
+        href={tour ? `/tours/${tour.id}` : "/stops"}
+        label={tour?.title ?? "Stop library"}
+      />
+      <PageHeader
+        title={stop.title}
+        description={stop.description ?? undefined}
+        actions={
+          <RouteLink
+            href={`/stops/${id}/edit`}
+            className={buttonClass("outline")}
+          >
+            Edit stop
+          </RouteLink>
+        }
+      >
+        <p className="mt-3 text-sm font-medium text-accent-foreground">
+          {tours.length
+            ? `Used on ${countLabel(tours.length, "tour")}`
+            : "Unassigned stop"}
+        </p>
+      </PageHeader>
+      {(context.notice === "saved" ||
+        context.notice === "created" ||
+        context.notice === "attach-failed") && (
+        <p role="status" className="mt-4 text-sm text-accent-foreground">
+          {context.notice === "saved"
+            ? "Stop saved."
+            : context.notice === "created"
+              ? "Stop created."
+              : "Stop saved in your library. It couldn’t be added to the itinerary. Add it from the tour when you’re ready."}
+        </p>
+      )}
+      {tours.length > 0 && (
+        <section
+          aria-labelledby="used-on"
+          className="mt-8 border-t border-border pt-5"
+        >
+          <h2 id="used-on" className="text-xl font-semibold">
+            Tours using this stop
+          </h2>
+          <ul className="mt-2">
+            {tours.map((item) => (
+              <li key={item.id}>
+                <RouteLink
+                  href={`/tours/${item.id}`}
+                  className={buttonClass(
+                    "quiet",
+                    "-ml-4 text-left [overflow-wrap:anywhere]",
+                  )}
+                >
+                  {item.title}
+                </RouteLink>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section
+        aria-labelledby="guide-notes"
+        className="mt-8 border-t border-border pt-5"
+      >
+        <h2 id="guide-notes" className="mb-3 text-xl font-semibold">
+          Guide notes
+        </h2>
+        {notes.data.length ? (
+          <ul>
+            {notes.data.map((note) => (
+              <li
+                key={note.id}
+                className="border-b border-border py-3 last:border-0 [overflow-wrap:anywhere]"
+              >
+                <h3 className="font-semibold">{note.title}</h3>
+                {note.content_text && (
+                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                    {note.content_text}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState title="No notes for this stop">
+            This stop has no saved guide notes.
+          </EmptyState>
+        )}
+      </section>
+      <section
+        aria-label="Stop management"
+        className="mt-9 border-t border-border pt-5"
+      >
+        {tours.length ? (
+          <p className="text-sm text-muted-foreground">
+            Remove this stop from every itinerary before deleting it.
+          </p>
+        ) : (
+          <ConfirmAction
+            label="Delete stop"
+            action={deleteStop.bind(null, id, stop.updated_at)}
+          >
+            This permanently deletes the stop and any guide notes attached to
+            it.
+          </ConfirmAction>
         )}
       </section>
     </PageContainer>

@@ -221,7 +221,16 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      swap_itinerary_stops: {
+        Args: {
+          p_left_position: number;
+          p_left_stop_id: string;
+          p_right_position: number;
+          p_right_stop_id: string;
+          p_tour_id: string;
+        };
+        Returns: boolean;
+      };
     };
     Enums: {
       [_ in never]: never;

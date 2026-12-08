@@ -2,7 +2,7 @@
 
 **Status:** In progress.\
 **Release target:** v0.1 — private online guidebook.  
-**Current milestone:** P1.3 is verified and awaiting owner review. P1.4 has not started.
+**Current milestone:** P1.4 is verified and awaits owner review. P1.5 has not started.
 
 Read `AGENTS.md`, `PROJECT.md`, `DESIGN_SYSTEM.md`, and `ROADMAP.md` before implementation. Keep this file updated as the source of truth for Phase 1 progress. Do not proceed to later milestones automatically.
 
@@ -27,7 +27,7 @@ Read `AGENTS.md`, `PROJECT.md`, `DESIGN_SYSTEM.md`, and `ROADMAP.md` before impl
 - Note: create, list, read, edit and delete under a stop; title required, optional type (`general` default), rich-text body. Default ordering is most recently updated, with a deterministic ID tie-breaker. A single rich-text body can contain both English and Vietnamese.
 - Tiptap supports paragraphs, headings, bold, italic, bullet/numbered lists, links, tables, task/checklist items and inline images. Use open-source extensions only, with safe link handling and an SSR-compatible initialization strategy.
 - Save is explicit in P1. Show pending, failure, success; warn before leaving dirty forms where supported. A saved note must persist across reload and devices. Preserve editor JSON and derive plain text for future search. Test long Vietnamese text and content round-tripping.
-- Support optional cover images and inline note images in private Supabase Storage. Allow JPEG, PNG and WebP, with a proposed limit of 5 MiB per image; reject unsupported content/oversize files. Validate content/type rather than trusting extension alone. Use unique owner-scoped object paths. Persist object references, not signed URLs. Refresh authorized URLs as needed.
+- Support optional cover images and inline note images in private Supabase Storage. Allow JPEG, PNG and WebP. P1.4 tour covers have a 3 MiB application limit and the private bucket has a 5 MiB limit. Reject unsupported content and oversized files. Validate file signatures, use unique owner-scoped paths, and store stable object references. Generate signed URLs for authorized reads.
 - Define safe cleanup for canceled uploads, replaced covers and deleted notes/tours. Never delete shared or still-referenced objects. Storage/DB operations are not a single transaction: document and safely handle partial failures. If cleanup cannot run immediately, record or document a repeatable owner-scoped cleanup path; do not expose orphan files.
 
 ### UI
@@ -108,11 +108,13 @@ Use npm scripts for development and checks: `dev`, `build`, `start`, `lint`, `ty
 
 ### P1.4 — Tour & Stop Management
 
-- [ ] Implement real tour CRUD with validation, cover upload, counts and empty states.
-- [ ] Implement stop CRUD, own-stop selection, attach/detach and reusable-stop semantics.
-- [ ] Implement atomic reorder with accessible up/down buttons and deterministic rendering.
-- [ ] Implement safe deletion confirmations and image cleanup handling per Section 1.
-- [ ] Verify create/edit/delete, attach shared stop to two tours, reorder persistence, duplicate rejection, cross-owner denial, and tour deletion preserving shared stops.
+- [x] Implement real tour CRUD with validation, cover upload, counts and empty states.
+- [x] Implement stop CRUD, own-stop selection, attach/detach and reusable-stop semantics.
+- [x] Implement atomic reorder with accessible up/down buttons and deterministic rendering.
+- [x] Implement safe deletion confirmations and image cleanup handling per Section 1.
+- [x] Verify create/edit/delete, shared-stop reuse, reorder persistence, duplicate rejection, cross-owner denial, and shared-stop preservation in local SQL and mocked browser environments.
+- [x] Install the approved reorder migration on the hosted target and verify privileges, RLS and migration history.
+- [x] With separate fixture authorization, smoke-test the hosted Data and Storage API integration and verify cleanup.
 
 **Acceptance:** A user manages actual itineraries on desktop/mobile; changes persist after reload. A failed reorder does not leave partial state.
 
@@ -146,8 +148,8 @@ No global search, tags, bookmarks, view history, specialized templates, structur
 |---|---|---|
 | P1.1 | Verified | User approved. Local dev, clean install, lint, typecheck, formatting and production build passed without Supabase credentials. |
 | P1.2 | Verified | Visually approved and committed. Build and navigation checks passed, including the routing follow-up. |
-| P1.3 | Verified | Hosted migration, Auth, two-account Data and Storage isolation, cleanup, and local checks passed. Awaiting owner review. |
-| P1.4 | Not started | — |
+| P1.3 | Verified | Hosted and local checks passed. Owner approved and committed as `c3c8197`. |
+| P1.4 | Verified | Hosted migration, browser and API smoke tests, fixture cleanup, and local final checks passed. Awaiting owner review. |
 | P1.5 | Not started | — |
 | P1.6 | Not started | — |
 
@@ -234,3 +236,34 @@ Append an entry after each milestone: date, milestone, changes/files, commands a
 - Verified private Storage upload, download, update and deletion for both owners. Verified anonymous and opposite-owner upload, download, update and deletion denial. The first run stopped on a Storage byte comparison, and cleanup returned the project to its empty baseline. The rerun used cache-busting downloads and verified the replacement bytes immediately after upload update and again after denied modification attempts.
 - Cleanup used tracked synthetic row identifiers and object paths. MCP verified zero tours, stops, itinerary links, notes, or Storage objects, with both confirmed Auth users and profiles intact and migration history unchanged.
 - The disposable `handbook_rls.sql` suite passed under PGlite using minimal Auth and Storage schemas. Lint, type checking, formatting, and the production build passed on Node.js 24.23.0 LTS. This verification used browser viewports and a disposable PostgreSQL harness. Physical devices and a local Supabase stack were outside this run.
+
+#### 2026-12-08 · P1.4 Tour & Stop Management
+
+- Replaced authenticated Explore, Tour Detail, and Stop Detail fixtures with Supabase Server Component reads. Added the reusable stop library and create/edit routes. Server Actions use the verified SSR session and validate inputs with Zod. The existing development preview and note preview remain isolated. Stop deletion is blocked while attached. Tour deletion retains the reusable stops and their notes.
+- Added existing-stop selection, create-and-attach, detach confirmation, and accessible up/down controls. If stop creation succeeds but attach fails, the saved stop remains in the library and the UI reports the partial result. Under local-only approval, added `20261208000100_swap_itinerary_stops.sql`. The invoker-rights RPC checks ownership and expected adjacency, locks the tour and affected itinerary rows, and swaps both positions in one statement. The linked database was outside the migration and test scope.
+- Cover writes validate size and image signatures. Signed URLs are generated on authenticated reads, and replacement or removal keeps the previous object until the database change succeeds. Tour and stop edits guard against stale versions. Cleanup targets only managed, unreferenced covers and reports ambiguous outcomes. README describes recovery and the production request-size decision.
+- Node.js 24.23.0 LTS passed lint, type checking, Prettier, and the production build. Both `handbook_rls.sql` and `itinerary_reorder.sql` passed against disposable PGlite with the two migrations. SQL checks included owner isolation, duplicate itinerary links, attached-stop deletion denial, stop and note preservation, a densely numbered swap, and stale/nonadjacent swaps. No multi-connection database stress test was performed.
+- Headless Chrome exercised Tour and Stop CRUD, shared stops, detach, reorder and reload, a stale second-tab reorder, anonymous redirects, invalid title and image input, oversized file feedback, WebP upload/replacement/removal, a simulated database rejection preserving the existing cover, and cancel-first confirmation focus. The browser used the production build with loopback Auth, Data, and Storage doubles. Checked Explore, Tour Detail, Stop Library, and Edit Tour at 360 × 800, 390 × 844, 768 × 1024, 1024 × 768, and 1440 × 900 with no horizontal overflow. Desktop and mobile screenshots are in `artifacts/p1.4/`.
+- Pending review includes the local migration and screenshots. Hosted application of the reorder function, authorized hosted Data/Storage smoke tests, physical devices, and screen-reader testing remain pending. No hosted fixtures were created. P1.5 has not started.
+
+#### 2026-12-08 · P1.4 hosted migration and cover-limit verification
+
+- Reviewed the reorder SQL and the rollback suite. One statement swaps both positions using the existing deferrable unique constraint. The owner check, invoker rights, empty search path and explicit execution grants preserve RLS. On disposable PostgreSQL 17.12, both SQL suites passed. Six two-session checks passed for concurrent swaps, append racing reorder, detach racing reorder in both orders, append collision and retry, and rollback releasing the next reorder.
+- Supabase CLI dry run listed only `20261208000100_swap_itinerary_stops.sql` for the approved `guidebook` target (`nkembzvhhigkvfogfrrj`). Applied only that migration with `supabase db push --remote --yes`. CLI and MCP both confirmed `20261208000000` and `20261208000100`. MCP verified that the function body matches the reviewed SQL, authenticated API sessions can execute it, and `anon`, `PUBLIC`, and `service_role` cannot. RLS and the unique-position constraint remained enabled. Regenerated TypeScript database types from the hosted schema.
+- Security advisor flagged disabled Auth leaked-password protection. Performance advisor reported the existing composite `tour_stops_tour_id_owner_id_fkey` without a covering index. No Auth settings or indexes changed.
+- Reduced the app cover limit to 3 MiB and the Server Action body limit to 4 MiB. Hosted Storage remains private with its 5 MiB limit. The Node.js 24.23.0 LTS lint, type check, format check and production build passed. The loopback browser regression passed valid WebP uploads, client and server rejection at 3 MiB plus one byte, signature rejection, injected upload and database failure recovery, replacement, removal and cleanup. The five requested viewports passed the no-overflow checks again.
+- Hosted catalog verification used read-only inspection. No hosted test accounts, records or objects were created. Live integration smoke tests require separate fixture authorization. P1.5 remains unstarted.
+
+#### P1.4 hosted smoke-test preflight
+
+- Read-only MCP checks confirmed project `nkembzvhhigkvfogfrrj`, migration versions `20261208000000` and `20261208000100`, zero business rows and zero Storage objects, and the private 5 MiB bucket. Git ignores the local test credential file, which is present and untracked.
+- The project had three Auth accounts and three profiles. The account/profile check found zero confirmed, non-anonymous users with the previously approved test display names. The hosted run stopped before loading credentials or creating fixtures. The one-time authorization was unused and is closed for this run. Reconcile the two approved test identities before authorizing another hosted smoke test. P1.4 remains ready for review with hosted smoke testing pending.
+
+#### P1.4 final hosted smoke test
+
+- The owner approved a fresh, one-time exception for synthetic fixtures on `guidebook` (`nkembzvhhigkvfogfrrj`). Reconfirmed both migration versions and an empty business and Storage baseline. Used only the two approved accounts, verified through authenticated email, distinct UUIDs, confirmed status and their own profile reads. The third account was outside the sign-in and mutation scope.
+- The first browser attempt exposed a multipart case where an unselected optional cover arrived as an empty file. Fixed the Server Action to treat an empty multipart file as no upload and made the file picker reject a selected empty file. The final hosted run verified tour creation with and without a cover.
+- A local production build connected to hosted Supabase passed Tour and Stop CRUD, reload persistence, exact stop/note counts, attach and detach behavior, attached-stop deletion denial, and shared-stop and note preservation after tour deletion. In two tabs running headless Chrome at 390 × 844, simultaneous reorder attempts produced one success and one stale-order response. Reloading each tab showed identical persisted ordering.
+- With the publishable key and each authenticated session, checked cross-owner read, insert, update and delete denial in both directions, cross-owner itinerary foreign keys, and cross-owner and anonymous reorder denial. Anonymous business-table reads were denied. Covers passed hosted signature and 3 MiB limit checks, signed delivery, unsigned anonymous denial, cross-owner download and signing denial, replacement, removal, and object cleanup. Signed links delivered the image without an Auth session, as expected for a bearer link.
+- Tracked synthetic row IDs, link keys and uploaded object paths. The final run cleaned up three tours, four stops, two notes, five itinerary links, and all tracked covers. Retried attempts were cleaned before continuing. MCP confirmed zero business rows or Storage objects, both migration versions unchanged, and all three accounts and profiles preserved. The one-time fixture exception expired with this run.
+- On Node.js 24.23.0 LTS, lint, TypeScript, formatting, and production build passed. Both SQL suites and six concurrency checks passed on disposable PostgreSQL 17.12. Vercel deployment verification, physical-device checks, screen-reader testing, and owner visual review remain outstanding. The leaked-password protection warning and uncovered composite foreign key remain documented. No Auth settings, indexes, or schema were changed.
