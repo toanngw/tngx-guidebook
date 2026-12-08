@@ -4,16 +4,92 @@
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
 }
 
 :root {
   --background: #fafaf9;
   --foreground: #18181b;
+  --card: #fff;
+  --primary: #18181b;
+  --primary-foreground: #fff;
+  --muted: #f4f4f3;
   --muted-foreground: #71717a;
   --accent: #e9f0eb;
   --accent-foreground: #35634f;
+  --border: #e5e5e5;
+  --ring: #35634f;
+  --destructive: #b42318;
+  --bottom-nav: calc(60px + env(safe-area-inset-bottom, 0px));
   color-scheme: light;
+}
+
+@layer base {
+  html {
+    @media (width < 48rem) {
+      scroll-padding-bottom: calc(var(--bottom-nav) + 0.5rem);
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+}
+
+@utility page-gutters {
+  padding-inline: max(1rem, env(safe-area-inset-left, 0px))
+    max(1rem, env(safe-area-inset-right, 0px));
+  @media (width >= 40rem) {
+    padding-inline: max(1.5rem, env(safe-area-inset-left, 0px))
+      max(1.5rem, env(safe-area-inset-right, 0px));
+  }
+  @media (width >= 64rem) {
+    padding-inline: max(2rem, env(safe-area-inset-left, 0px))
+      max(2rem, env(safe-area-inset-right, 0px));
+  }
+}
+
+@utility reading-copy {
+  font-size: 1.0625rem;
+  line-height: 1.72;
+  overflow-wrap: anywhere;
+  & > * + * {
+    margin-block-start: 1.5rem;
+  }
+  & h2 {
+    margin-block-start: 2rem;
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.35;
+  }
+  & h2 + * {
+    margin-block-start: 0.75rem;
+  }
+  & ul {
+    list-style: disc;
+    padding-inline-start: 1.4rem;
+  }
+  & li + li {
+    margin-block-start: 0.5rem;
+  }
+  & blockquote {
+    border-inline-start: 2px solid var(--ring);
+    border-radius: 0 0.5rem 0.5rem 0;
+    background: var(--accent);
+    padding: 1rem 1.25rem;
+  }
+  @media (width >= 40rem) {
+    font-size: 1.125rem;
+  }
 }

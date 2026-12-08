@@ -11,11 +11,13 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000> to view the starter page.
+Open <http://localhost:3000> to review the P1.2 UI. Explore links to three sample tours, their shared stops, and guide notes. The note editor holds edits on screen for the current visit, and the sign-in screen is read-only.
+
+The itineraries, notes, and cover images are illustrative. Fixtures and covers live under `src/features/preview/` and are available through the app only in development. A production build serves the branded landing page.
 
 ## Environment
 
-The P1.1 starter runs and builds without a Supabase connection. When starting P1.3, copy `.env.example` to the Git-ignored `.env.local` and fill in your Supabase Project URL and Publishable Key there.
+P1.2 runs and builds without a Supabase connection. When starting P1.3, copy `.env.example` to the Git-ignored `.env.local` and fill in your Supabase Project URL and Publishable Key there.
 
 ## Commands
 
@@ -31,4 +33,4 @@ The P1.1 starter runs and builds without a Supabase connection. When starting P1
 
 ## Milestones
 
-See [PHASE_1.md](PHASE_1.md) for progress and selected tool versions. The starter contains one static page. Migrations and account provisioning are planned for P1.3, and deployment is planned for P1.6.
+See [PHASE_1.md](PHASE_1.md) for progress and verification. Migrations and account provisioning are planned for P1.3, and deployment is planned for P1.6.

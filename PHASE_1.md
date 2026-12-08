@@ -2,7 +2,7 @@
 
 **Status:** In progress.\
 **Release target:** v0.1 — private online guidebook.  
-**Current milestone:** P1.1 verified locally and pending user review. P1.2 awaits authorization.
+**Current milestone:** P1.2 is ready for visual review. P1.3 awaits approval.
 
 Read `AGENTS.md`, `PROJECT.md`, `DESIGN_SYSTEM.md`, and `ROADMAP.md` before implementation. Keep this file updated as the source of truth for Phase 1 progress. Do not proceed to later milestones automatically.
 
@@ -88,11 +88,11 @@ Use npm scripts for development and checks: `dev`, `build`, `start`, `lint`, `ty
 
 ### P1.2 — UI Foundation
 
-- [ ] Implement semantic design tokens, responsive page layout, horizontal desktop header and mobile bottom navigation.
-- [ ] Build reusable TourCard, itinerary, stop/note rows, page headers, forms/dialog primitives, empty/loading/error states, and image placeholders.
-- [ ] Implement Explore, Tour Detail, Stop Detail, Note Detail, editor shell and login visual states with isolated synthetic fixtures. Use a development-only preview mechanism that cannot expose fixtures or fake auth in production; do not mix fixtures with runtime data access.
-- [ ] Review at 360/390/768/1024/1440px where tooling permits; verify mobile overflow, reading width, navigation, focus, safe areas and Vietnamese text. Capture screenshots for user review if possible.
-- [ ] Run relevant checks. Do not implement persistence or real authentication here.
+- [x] Implement semantic design tokens, responsive page layout, horizontal desktop header and mobile bottom navigation.
+- [x] Build reusable TourCard, itinerary, stop/note rows, page headers, forms/dialog primitives, empty/loading/error states, and image placeholders.
+- [x] Implement Explore, Tour Detail, Stop Detail, Note Detail, editor shell and login visual states with isolated synthetic fixtures. Use a development-only preview mechanism that cannot expose fixtures or fake auth in production; do not mix fixtures with runtime data access.
+- [x] Review at 360/390/768/1024/1440px where tooling permits; verify mobile overflow, reading width, navigation, focus, safe areas and Vietnamese text. Capture screenshots for user review if possible.
+- [x] Run relevant checks. Do not implement persistence or real authentication here.
 
 **Acceptance:** User can inspect the editorial minimal UI on mobile and desktop without a Notion-style sidebar. Controls in preview are clearly identified as preview-only. Visual approval is a gate before P1.3.
 
@@ -144,8 +144,8 @@ No global search, tags, bookmarks, view history, specialized templates, structur
 
 | Milestone | Status | Verification / blockers |
 |---|---|---|
-| P1.1 | Verified | Local dev, clean install, lint, typecheck, formatting and production build passed without Supabase credentials. User review pending. |
-| P1.2 | Not started | — |
+| P1.1 | Verified | User approved. Local dev, clean install, lint, typecheck, formatting and production build passed without Supabase credentials. |
+| P1.2 | Ready for review | Build and navigation checks passed without credentials. Verified 85 preview URLs and seven missing URLs in both modes. Visual approval pending. |
 | P1.3 | Not started | — |
 | P1.4 | Not started | — |
 | P1.5 | Not started | — |
@@ -165,3 +165,33 @@ Append an entry after each milestone: date, milestone, changes/files, commands a
 - `npm run dev -- --hostname 127.0.0.1 --port 3000` served the home page with HTTP 200. Playwright verified the heading, main landmark, Geist font, favicon and absence of horizontal overflow at 360 × 800, 390 × 844, 768 × 1024, 1024 × 768 and 1440 × 900 CSS pixels. These were browser viewports. Physical devices were outside this check.
 - Selected Webpack for development and builds after Turbopack failed to bind a local worker port. ESLint 9 remains necessary for the peer ranges of several plugins bundled with Next.js, and npm reports the major as deprecated. Disabled Next.js agent rule and upgrade generation to preserve the repository's existing agent instructions.
 - Local review requires Node.js 24 LTS, `npm ci` and `npm run dev`. Supabase configuration is first needed in P1.3. P1.2 UI Foundation awaits the user's review and authorization.
+
+#### 2026-12-08 · P1.2 UI Foundation
+
+- User approved P1.1 and authorized P1.2. Implemented Explore, Tour Detail, Stop Detail, Note Detail, Note Editor (edit and new draft), and Login preview using the documented routes. Added shared desktop and mobile navigation, page containers and headers, breadcrumbs, tour cards, itinerary and note rows, reading layout, controls, a native discard dialog, and empty, loading, missing-page, error and cover fallback states.
+- Centralized three sample tours, six reusable stops and eight guide notes in `src/features/preview/`. The preview is enabled by `npm run dev`. The login preview is read-only, and editor changes remain on screen with formatting and saving disabled. The production home shows the wordmark and tagline. The preview routes and cover endpoint return HTTP 404 in production.
+- Added three original WebP cover illustrations in `src/features/preview/covers/` using built-in ImageGen. Prompts requested natural editorial travel photography with muted greens and warm earth tones, a clear focal point, and no text or graphics. The scenes were a boat under nipa palms on a Bến Tre canal, a shaded walkway in a coconut grove, and bicycles on a tropical village lane. The images depict generic settings for the sample itineraries.
+- A clean `npm ci`, `npm run lint`, `npm run typecheck`, `npm run format:check`, and `npm run build` passed under Node.js 24.23.0 and npm 11.21.3 in a copy without local credentials. No dependencies were added.
+- Playwright checked all six screens at 360 × 800, 390 × 844, 768 × 1024, 1024 × 768 and 1440 × 900. Checked horizontal overflow, Geist, reading width, bottom navigation clearance, simulated safe-area height, touch targets, keyboard focus and dialog focus restoration, the tour-to-note flow and shared-stop context, Vietnamese text, empty and missing-page states, and cover fallback. Physical-device and screen-reader checks are pending.
+- Captured and reviewed screenshots at 1440 × 900 and 390 × 844. The individual screenshots and review sheets are in `artifacts/p1.2/` (Git-ignored). Run `npm run dev` for interactive review. P1.3 awaits visual approval.
+
+#### 2026-12-08 · P1.2 routing follow-up
+
+- The nine URLs in the original production smoke check were valid development preview URLs used as production isolation checks. The fixture loader and sign-in page have development guards, and the cover handler returns HTTP 404 outside development. The three cover files live outside `public/` and are served by the allowlisted development handler.
+
+| URL from original smoke check | Development | Production |
+|---|---|---|
+| `/login` | 200 | 404 |
+| `/tours/mekong-full-day` | 200 | 404 |
+| `/stops/local-village` | 200 | 404 |
+| `/notes/local-gardens-and-coconut-farming` | 200 | 404 |
+| `/notes/local-gardens-and-coconut-farming/edit` | 200 | 404 |
+| `/stops/local-village/notes/new` | 200 | 404 |
+| `/preview-images/full-day.webp` | 200 | 404 |
+| `/preview-images/half-day.webp` | 200 | 404 |
+| `/preview-images/cycling.webp` | 200 | 404 |
+
+- Reproduced an unrelated status defect in development. Five unknown dynamic URLs streamed the missing-page view with HTTP 200 because the handbook layout's Suspense fallback could start the response before the page validated the ID. Removed that boundary and added link-level pending feedback. Verified the indicator with a delayed navigation request.
+- Rechecked 82 preview page URLs, including every valid tour-context variation, and all three WebP covers. All 85 returned HTTP 200 in development and HTTP 404 in production. Verified the cover responses' media type and WebP signature in development. The public home `/` and favicon `/icon.svg` returned HTTP 200 in both modes.
+- Seven intentionally invalid URLs returned HTTP 404 in both modes. They were `/tours/missing`, `/stops/missing`, `/notes/missing`, `/notes/missing/edit`, `/stops/missing/notes/new`, `/preview-images/missing.webp`, and `/missing`. Playwright also confirmed the missing-page UI for the five invalid dynamic page URLs.
+- Playwright navigation passed at 360 × 800, 390 × 844, 768 × 1024, 1024 × 768, and 1440 × 900. Lint, TypeScript, Prettier, and the production build passed using a copy without Supabase credentials. Visual approval remains pending.
