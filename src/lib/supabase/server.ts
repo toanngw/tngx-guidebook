@@ -4,6 +4,8 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "@/types/database";
 import { getSupabaseConfig } from "./env";
+import { serverCookieOptions } from "./cookies";
+import { storageFetch } from "./storage-fetch";
 
 export async function createServerSupabase(writeCookies = false) {
   const config = getSupabaseConfig();
@@ -11,10 +13,8 @@ export async function createServerSupabase(writeCookies = false) {
   const store = await cookies();
 
   return createServerClient<Database>(config.url, config.key, {
-    cookieOptions: {
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-    },
+    cookieOptions: serverCookieOptions,
+    global: { fetch: storageFetch(config.url) },
     cookies: {
       getAll: () => store.getAll(),
       setAll(values) {

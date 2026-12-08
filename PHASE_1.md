@@ -2,7 +2,7 @@
 
 **Status:** In progress.\
 **Release target:** v0.1 — private online guidebook.  
-**Current milestone:** P1.5 is verified and awaits owner review. P1.6 has not started.
+**Current milestone:** P1.1 through P1.5 are verified and approved. P1.6.1 passed the final pre-deployment review. Deployment awaits separate approval and deployed verification.
 
 Read `AGENTS.md`, `PROJECT.md`, `DESIGN_SYSTEM.md`, and `ROADMAP.md` before implementation. Keep this file updated as the source of truth for Phase 1 progress. Do not proceed to later milestones automatically.
 
@@ -131,10 +131,10 @@ Use npm scripts for development and checks: `dev`, `build`, `start`, `lint`, `ty
 
 ### P1.6 — Testing & Deployment
 
-- [ ] Add focused Vitest unit tests (validation, plain-text extraction, pure helpers) and Playwright flows (auth, tour/stop/note CRUD, responsive checks). Use isolated test data; never destructive production tests.
+- [x] Add Playwright flows for Auth, tour/stop/note CRUD and responsive checks. Retain the existing Node test runner for document validation, plain-text extraction and upload validation. Use isolated test data.
 - [ ] Verify permissions and media authorization, error states, keyboard/touch accessibility, image limits and Vietnamese rendering. Check real mobile browsers if available and report gaps.
-- [ ] Run lint, typecheck, format check, tests and production build. Document results, blockers and known limitations.
-- [ ] Document Supabase migration/configuration, redirect URLs if used, signup restriction, storage and Vercel environment variables. Check hosting plan terms and backup options; do not assume free commercial hosting.
+- [x] Run lint, typecheck, format check, tests and production build. Document results, blockers and known limitations.
+- [x] Document Supabase setup, Storage, backup and recovery, and Vercel environment requirements. Plan confirmation is part of the deployment checklist.
 - [ ] Prepare private GitHub repository/Vercel deployment. Commit/push, apply remote production migrations or deploy only with owner approval. Verify authenticated CRUD and denied unauthenticated access on the deployed URL if authorized; optional domain later.
 
 **Acceptance:** Deployable, tested P1 release with reproducible setup and no unresolved critical security/data-loss issues. If deployment or external checks are blocked, explicitly mark them pending; do not mark the release fully verified.
@@ -151,8 +151,9 @@ No global search, tags, bookmarks, view history, specialized templates, structur
 | P1.2 | Verified | Visually approved and committed. Build and navigation checks passed, including the routing follow-up. |
 | P1.3 | Verified | Hosted and local checks passed. Owner approved and committed as `c3c8197`. |
 | P1.4 | Verified | Hosted and local checks passed. Owner approved and committed as `e20f7a1`. |
-| P1.5 | Verified | Hosted note and Storage tests, cleanup, local build and regression checks passed. Awaiting owner review. |
-| P1.6 | Not started | — |
+| P1.5 | Verified | Hosted and local checks passed. Owner approved and committed as `aea76f6`. |
+| P1.6.1 | Verified | Final pre-deployment review and local regression passed. Deployed and device checks remain pending. |
+| P1.6 deployment | Not started | Separate approval required. |
 
 Status values: Not started / In progress / Blocked / Ready for review / Verified. Only mark Verified after applicable acceptance criteria have been checked. Log user approval separately where required.
 
@@ -286,3 +287,20 @@ Append an entry after each milestone: date, milestone, changes/files, commands a
 - Valid JPEG, PNG and WebP passed separate uploads, private copy, signed delivery, and stable paths in JSON. Unsigned anonymous reads and anonymous signing were denied, as were cross-owner reads and signing in both directions. Invalid signatures and files above 3 MiB were rejected. Replacement and removal cleaned unreferenced images, while both browser deletion cases preserved any existing reference until it was removed. An injected failure interrupted only the run's synthetic note write after real Storage upload and copy. The old note and images remained, and the new objects were cleaned up.
 - Initial attempts encountered timeouts. A larger valid PNG did not finish during the test window, while a compact valid PNG passed. One staging object appeared after a timed-out attempt's first cleanup. Its exact manifest path was matched and removed through the authenticated owner's Storage API. Targeted retries covered the remaining save and deletion cases. The final MCP check showed zero tours, stops, itinerary links, notes, or Storage objects, both migration versions unchanged, all three accounts and profiles preserved, and the private bucket still at 5 MiB.
 - Node.js 24.23.0 LTS passed lint, type checking, formatting, production build, and four note-content/upload tests. Both SQL suites and six concurrency checks passed on disposable PostgreSQL 17.12. The final hosted browser checks used local Chrome at mobile and desktop viewports. Physical-device, screen-reader, Vercel and near-limit hosted upload success remain outside this verification. The one-time hosted fixture exception expired at the end of this run. No schema or Auth settings changed.
+
+#### P1.6.1 Production Readiness
+
+- Confirmed P1.1 through P1.5 were verified and committed. Read-only Supabase MCP confirmed both migration versions, owner RLS, private Storage, and the authenticated invoker-only reorder function. The Auth advisor still flags disabled leaked-password protection. The performance advisor still flags `tour_stops_tour_id_owner_id_fkey`. Existing tour-leading indexes cover tour lookup. No index migration is justified without representative workload evidence.
+- Hardened SSR session cookie attributes and security headers. Batched Explore cover signing and made saved-image reference scans use keyset pagination. The existing Storage, Server Action and application limits remain 5 MiB, 4 MiB and 3 MiB respectively. Storage operations now have separate deadlines for image writes and other requests. Late results retain the draft or previous saved image and provide actionable recovery feedback.
+- Node.js 24.23.0 LTS passed lint, TypeScript, Prettier, a production build without Supabase credentials, and all four note-content and image validation tests. The npm dependency audit returned zero vulnerabilities. Both SQL regression suites and six itinerary concurrency checks passed on disposable PostgreSQL 17.12. A local synthetic backup rehearsal restored the data, history, grants, RLS and Storage metadata, with a separate file-copy verification.
+- All four Playwright suites passed on an isolated production build with Chromium and a loopback Supabase double. Coverage includes Auth and session refresh, Tour and Stop CRUD, shared stops, stale reorder, Note CRUD, bilingual content, image lifecycle and replacement failures, stale edits, dirty-draft guards, and authorization. Cover and note uploads accepted and rendered a 3,134,998-byte PNG. The delayed upload test preserved the saved image and reproduced a late staging object for reconciliation.
+- At 360 × 800, 390 × 844, 768 × 1024, 1024 × 768 and 1440 × 900, responsive checks passed. Axe reported no A/AA violations on the checked screens and dialogs. Keyboard dialog focus, mobile navigation targets and page bounds passed. Local encoded JavaScript measured 161,451 bytes for Explore and 339,231 bytes for the note editor.
+- See the [production readiness and recovery runbook](docs/production-readiness.md) for deployment and recovery. No hosted fixtures, migrations, Auth changes, or deployment. Near-limit hosted and Vercel upload performance, deployed HTTPS behavior, managed restore, physical devices and manual screen readers are pending. Prior hosted fixture authorizations have expired.
+
+#### P1.6.1 final pre-deployment review
+
+- Verified the server-only session flow. Sign-in and sign-out use Server Actions, the request proxy refreshes sessions and forwards refreshed cookies, and protected reads and mutations verify claims server-side before RLS or explicit owner checks. Removed the unused browser Supabase helper. Chrome verified HttpOnly, Secure, SameSite=Lax, cookie refresh, reload, sign-out and denial with forged cookies.
+- Hid the development preview image endpoint from the production route manifest while retaining the development preview. A clean build and the loopback production build were scanned for mock records, preview image traces, credential markers and local test environment references. The application log review and test output showed no secrets or session tokens. The Git index was empty and both local environment files were ignored and untracked.
+- Switched private images to same-origin authenticated downloads with browser and CDN no-store headers. Each request verifies the owner and uses the authenticated Storage API with RLS. The browser receives no signed bearer URLs. Browser checks covered no-store on private HTML, React Server Component payloads, Server Actions and media, plus successful owner reads and denied anonymous and foreign-path requests.
+- The 30-second upload/copy limit bounds each outbound wait. Tests reproduced an upstream object arriving after the app timed out, and confirmed that the saved image and draft survived. Retrying uses new object paths. Immediate cleanup is best-effort, and late or ambiguous writes can require reference-checked reconciliation. The [runbook](docs/production-readiness.md) covers recovery and aggregate save duration.
+- Ready for deployment approval. Actual Vercel HTTPS, CDN behavior, near-limit hosted uploads and multi-image runtime, and physical-device and screen-reader checks remain pending. No deployment or hosted changes were made.

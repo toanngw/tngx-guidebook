@@ -43,7 +43,7 @@ Apply both migrations to a disposable local Supabase database for the complete P
 
 Tour covers use the private `handbook-images` bucket. The app accepts JPEG, PNG, and WebP up to **3 MiB** and checks the file signature before upload. Next.js caps Server Action request bodies at **4 MiB**, leaving room for multipart form data below Vercel’s default 4.5 MB cap. The Storage bucket retains its **5 MiB** limit. Potential future improvements are direct browser uploads to Supabase and client-side image compression. [Vercel payload limit](https://vercel.com/docs/errors/function_payload_too_large)
 
-Each cover uses a randomized path under the signed-in owner’s `tour-covers/` folder and a short-lived signed URL for reads. Image replacement saves the new reference before trying to remove the old object. If cleanup cannot be confirmed, preserve referenced files and compare the owner’s `tour-covers/` listing with their current `tours.cover_path` values using an authenticated client. With other edits paused, remove only confirmed unreferenced files through the Storage API.
+Each cover uses a randomized path under the signed-in owner’s `tour-covers/` folder and an authenticated, same-origin media URL for reads. Image replacement saves the new reference before trying to remove the old object. If cleanup cannot be confirmed, preserve referenced files and compare the owner’s `tour-covers/` listing with their current `tours.cover_path` values using an authenticated client. With other edits paused, remove only confirmed unreferenced files through the Storage API.
 
 P1.4 verification passed lint, TypeScript, formatting, and the production build on Node.js 24.23.0 LTS. Both SQL suites and six multi-connection scenarios passed on disposable PostgreSQL 17.12. Browser flows used a loopback Supabase protocol mock and checked 360 × 800, 390 × 844, 768 × 1024, 1024 × 768, and 1440 × 900. They also covered upload and database-write failures, preservation of the existing cover, and cleanup. Desktop and mobile captures are in `artifacts/p1.4/`.
 
@@ -57,13 +57,23 @@ Notes belong to a reusable stop and appear through every tour that uses it. The 
 
 The existing `notes.content` stores validated Tiptap JSON and `notes.content_text` holds derived Unicode plain text for later search. The reader renders validated nodes with React, and links allow HTTP, HTTPS, and mailto. This milestone requires no migration.
 
-Inline JPEG, PNG, or WebP images are previewed locally until Save. Each file uploads in a separate request and is capped at 3 MiB. The application checks file signatures and caps notes at 12 image nodes. Files pass through the owner’s private `note-staging/` folder and are copied to unique `note-images/` paths for the save. The note stores stable paths and receives short-lived signed URLs on render. Reload the note or editor for fresh URLs if an image has expired.
+Inline JPEG, PNG, or WebP images are previewed locally until Save. Each file uploads in a separate request and is capped at 3 MiB. The application checks file signatures and caps notes at 12 image nodes. Files pass through the owner’s private `note-staging/` folder and are copied to unique `note-images/` paths for the save. The note stores stable paths. The reader and editor load images through an owner-checked, uncached media route.
 
 The app cleans up staging files after save or a handled failure. It checks for saved references before removing old images after replacement or deletion. If a request is interrupted and cleanup cannot be confirmed, pause editing and inspect that owner’s `note-staging/` and `note-images/` folders. Delete only abandoned staging objects or image paths confirmed absent from the owner’s saved note JSON and tour cover references. Keep any object whose reference status is uncertain.
 
 P1.5 passed lint, TypeScript, formatting, production build, four note tests, and both SQL suites on Node.js 24.23.0 LTS. The production build passed loopback browser verification at 360 × 800, 390 × 844, 768 × 1024, 1024 × 768, and 1440 × 900. Desktop and mobile captures are in `artifacts/p1.5/`.
 
 Hosted P1.5 integration used the local production build and two approved accounts. It verified note CRUD, rich-text JSON and bilingual plain text, shared tour counts, stale-save protection, bidirectional owner isolation, and private JPEG, PNG, and WebP promotion, signing, replacement, and cleanup. Signed image URLs grant temporary bearer access. MCP confirmed zero remaining fixture rows and objects and preserved all three accounts and profiles. The one-time test exception has expired. Future hosted fixture tests require separate authorization. Vercel, physical-device, and screen-reader checks remain pending.
+
+## Production readiness
+
+See the [production readiness and recovery runbook](docs/production-readiness.md) for the read-only hosted findings, image timeout recovery, backups, and the manual Vercel procedure. Deployment requires owner approval. Prior hosted fixture exceptions have expired.
+
+P1.6.1 passed lint, TypeScript, formatting, the production build, four note tests, both SQL suites, six concurrency checks, and four isolated browser suites on Node.js 24.23.0 LTS. Axe and responsive checks passed at the five Phase 1 viewports. The cover and note flows both rendered a 3,134,998-byte PNG. A simulated Storage timeout preserved the saved image and demonstrated late staging cleanup. Hosted near-limit uploads, Vercel HTTPS, physical devices, and manual screen-reader testing remain pending.
+
+Run the production-build browser regressions with `npx playwright install chromium` and `npm run test:browser`. To use an existing Chrome installation, set `GUIDEBOOK_TEST_BROWSER_CHANNEL=chrome`. The runner builds in a separate directory and uses synthetic accounts and loopback Auth, Data, and Storage. It does not load local dotenv files or hosted test credentials.
+
+The final review confirmed server-only session handling and production build isolation. The app no longer issues browser-facing signed image URLs. Private pages, actions, and image responses declare no-store, and the image endpoint rechecks the current session and owner for each request. Storage deadlines are per operation. Late upstream writes can still leave unreferenced objects, and multi-image saves require a deployed duration check. The Git index was empty and local environment files remained ignored.
 
 ## Commands
 
@@ -78,6 +88,7 @@ Hosted P1.5 integration used the local production build and two approved account
 | `npm run start`          | Serve the production build locally                                           |
 | `npm run test:rls`       | Run SQL ownership and integrity assertions against disposable local Supabase |
 | `npm run test:itinerary` | Run atomic reorder and stale-position assertions after both local migrations |
+| `npm run test:browser`   | Run production-build browser and accessibility regressions on loopback       |
 | `npm run test:notes`     | Run document, safe-link, image-path and upload-validation tests              |
 
-See [PHASE_1.md](PHASE_1.md) for progress and verification. Deployment is planned for P1.6.
+See [PHASE_1.md](PHASE_1.md) for actual verification results and pending deployment checks.

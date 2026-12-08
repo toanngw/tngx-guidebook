@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { isPreviewEnabled } from "@/features/preview/mode";
 import { idSchema } from "./schema";
+import { privateImageUrl } from "@/lib/supabase/image-path";
 
 export async function handbookSession(write = false) {
   if (isPreviewEnabled()) notFound();
@@ -17,13 +18,8 @@ export async function handbookSession(write = false) {
 export type HandbookSession = Awaited<ReturnType<typeof handbookSession>>;
 export const images = "handbook-images";
 
-export async function coverUrl(
-  { db, owner }: HandbookSession,
-  path: string | null,
-) {
-  if (!path?.startsWith(owner + "/")) return undefined;
-  const { data } = await db.storage.from(images).createSignedUrl(path, 600);
-  return data?.signedUrl;
+export function coverUrl({ owner }: HandbookSession, path: string | null) {
+  return privateImageUrl(owner, path);
 }
 
 export async function tourRecord({ db, owner }: HandbookSession, id: string) {

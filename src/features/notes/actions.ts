@@ -10,6 +10,7 @@ import {
   type HandbookSession,
 } from "@/features/management/data";
 import { idSchema, revisionSchema } from "@/features/management/schema";
+import { storageWriteUncertain } from "@/lib/supabase/storage-fetch";
 import { inspectCover } from "@/features/management/upload";
 import { isNoteType, type NoteType } from "@/features/preview/note-types";
 import { withTour } from "@/features/preview/data";
@@ -82,6 +83,12 @@ export async function uploadNoteImage(input: string, form: FormData) {
     });
   if (result.error) {
     const clean = await removeStaged(session, [path]);
+    if (storageWriteUncertain(result.error)) {
+      return {
+        error:
+          "The image upload couldn’t be confirmed. Your draft is still here. You can retry Save. An abandoned upload may need cleanup.",
+      };
+    }
     return {
       error: clean
         ? "The image couldn’t upload. Your draft is still here."
@@ -156,6 +163,12 @@ export async function saveGuideNote(
       const clean = await removeUnreferencedImages(session, [
         ...promoted.values(),
       ]);
+      if (storageWriteUncertain(copied.error)) {
+        return {
+          error:
+            "An image copy couldn’t be confirmed. Your draft and previously saved images are intact. An abandoned copy may need cleanup.",
+        };
+      }
       return {
         error: clean
           ? "An image couldn’t be saved. Your draft and previously saved images are intact."

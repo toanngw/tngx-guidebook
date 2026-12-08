@@ -12,7 +12,7 @@ export default async function EditTour({
 }: PageProps<"/tours/[tourId]/edit">) {
   const session = await handbookSession();
   const tour = await tourRecord(session, (await params).tourId);
-  const src = await coverUrl(session, tour.cover_path);
+  const src = coverUrl(session, tour.cover_path);
   const href = `/tours/${tour.id}`;
   return (
     <PageContainer width="reading" className="pt-5 sm:pt-8">

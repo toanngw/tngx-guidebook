@@ -7,6 +7,7 @@ import { z } from "zod";
 import { handbookSession, images, type HandbookSession } from "./data";
 import { detailsSchema, idSchema, revisionSchema, tourSchema } from "./schema";
 import { removeUnreferencedImages, stopImages } from "@/features/notes/media";
+import { storageWriteUncertain } from "@/lib/supabase/storage-fetch";
 import { inspectCover } from "./upload";
 
 export type Feedback = { error?: string; success?: string };
@@ -34,8 +35,8 @@ async function clearCover({ db, owner }: HandbookSession, path: string | null) {
     .select("id", { count: "exact", head: true })
     .eq("owner_id", owner)
     .eq("cover_path", path);
-  if (error) return false;
-  if (count !== 0) return true;
+  if (error || count === null) return false;
+  if (count > 0) return true;
   return !(await db.storage.from(images).remove([path])).error;
 }
 
@@ -87,6 +88,12 @@ export async function saveTour(
       });
     if (uploaded.error) {
       const cleaned = await clearCover(session, newPath);
+      if (storageWriteUncertain(uploaded.error)) {
+        return {
+          error:
+            "The cover upload couldn’t be confirmed. Your previous cover is unchanged. Choose the file again to retry. An abandoned upload may need cleanup.",
+        };
+      }
       return {
         error: cleaned
           ? "The cover couldn’t upload. Try again."

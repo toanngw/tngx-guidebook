@@ -5,7 +5,7 @@ import { isPreviewEnabled } from "@/features/preview/mode";
 import { deleteGuideNote } from "@/features/notes/actions";
 import { noteHref, noteTour, readNote } from "@/features/notes/data";
 import { NoteContent } from "@/features/notes/reader";
-import { signedNoteImages } from "@/features/notes/media";
+import { noteImageUrls } from "@/features/notes/media";
 import { noteImagePaths } from "@/features/notes/content";
 import { parseNote } from "@/features/notes/validation";
 import { Pencil } from "lucide-react";
@@ -81,7 +81,7 @@ async function LiveNote({
   ]);
   const parsed = parseNote(note.content);
   const images = parsed
-    ? await signedNoteImages(session, noteImagePaths(parsed.doc))
+    ? noteImageUrls(session, noteImagePaths(parsed.doc))
     : {};
   return (
     <PageContainer width="reading" className="pt-5 sm:pt-8">

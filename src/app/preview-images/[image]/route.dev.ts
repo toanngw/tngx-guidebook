@@ -4,7 +4,7 @@ const files = new Set(["full-day.webp", "half-day.webp", "cycling.webp"]);
 
 export async function GET(
   _request: Request,
-  { params }: RouteContext<"/preview-images/[image]">,
+  { params }: { params: Promise<{ image: string }> },
 ) {
   if (!isPreviewEnabled()) {
     return new Response(null, { status: 404 });

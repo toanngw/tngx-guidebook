@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isPreviewEnabled } from "@/features/preview/mode";
+import { serverCookieOptions } from "@/lib/supabase/cookies";
 import { getSupabaseConfig } from "@/lib/supabase/env";
 import type { Database } from "@/types/database";
 
@@ -9,10 +10,7 @@ export async function proxy(request: NextRequest) {
   const config = getSupabaseConfig();
   if (config && !isPreviewEnabled()) {
     const supabase = createServerClient<Database>(config.url, config.key, {
-      cookieOptions: {
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-      },
+      cookieOptions: serverCookieOptions,
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll(values, headers) {
@@ -35,6 +33,8 @@ export async function proxy(request: NextRequest) {
     await supabase.auth.getClaims();
   }
   response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("CDN-Cache-Control", "no-store");
+  response.headers.set("Vercel-CDN-Cache-Control", "no-store");
   return response;
 }
 
@@ -46,5 +46,6 @@ export const config = {
     "/tours/:path*",
     "/stops/:path*",
     "/notes/:path*",
+    "/media/:path*",
   ],
 };

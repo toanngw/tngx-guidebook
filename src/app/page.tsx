@@ -118,23 +118,21 @@ async function LiveTourCards({ session }: { session: HandbookSession }) {
     .order("updated_at", { ascending: false })
     .order("id");
   if (error) throw new Error("Could not load your tours.");
-  const tours = await Promise.all(
-    data.map(async (tour) => {
-      const url = await coverUrl(session, tour.cover_path);
-      return {
-        id: tour.id,
-        title: tour.title,
-        description: tour.description ?? "",
-        duration: tour.duration_label ?? "",
-        stopIds: tour.tour_stops.map((link) => link.stop_id),
-        cover: url ? { src: url, alt: "" } : undefined,
-        noteCount: tour.tour_stops.reduce(
-          (count, link) => count + (link.stops?.notes[0]?.count ?? 0),
-          0,
-        ),
-      };
-    }),
-  );
+  const tours = data.map((tour) => {
+    const url = coverUrl(session, tour.cover_path);
+    return {
+      id: tour.id,
+      title: tour.title,
+      description: tour.description ?? "",
+      duration: tour.duration_label ?? "",
+      stopIds: tour.tour_stops.map((link) => link.stop_id),
+      cover: url ? { src: url, alt: "" } : undefined,
+      noteCount: tour.tour_stops.reduce(
+        (count, link) => count + (link.stops?.notes[0]?.count ?? 0),
+        0,
+      ),
+    };
+  });
   return (
     <div className="mt-5 border-t border-border pt-6">
       {tours.length ? (

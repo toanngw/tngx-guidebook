@@ -1,6 +1,7 @@
 import "server-only";
 import type { Json } from "@/types/database";
 import { images, type HandbookSession } from "@/features/management/data";
+import { privateImageUrl } from "@/lib/supabase/image-path";
 import { imagePath } from "./content";
 
 export const isSavedImage = (owner: string, path: string) =>
@@ -9,19 +10,14 @@ export const isStagedImage = (owner: string, path: string) =>
   path.startsWith(`${owner}/note-staging/`) &&
   imagePath.safeParse(path).success;
 
-export async function signedNoteImages(
-  session: HandbookSession,
-  paths: string[],
-) {
-  const permitted = paths.filter((path) => isSavedImage(session.owner, path));
-  if (!permitted.length) return {};
-  const { data } = await session.db.storage
-    .from(images)
-    .createSignedUrls(permitted, 600);
+export function noteImageUrls(session: HandbookSession, paths: string[]) {
   return Object.fromEntries(
-    (data ?? []).flatMap((item) =>
-      item.path && item.signedUrl ? [[item.path, item.signedUrl]] : [],
-    ),
+    [...new Set(paths)].flatMap((path) => {
+      const url = isSavedImage(session.owner, path)
+        ? privateImageUrl(session.owner, path)
+        : undefined;
+      return url ? [[path, url]] : [];
+    }),
   );
 }
 
@@ -60,33 +56,46 @@ export async function removeUnreferencedImages(
   const candidates = new Set(paths.filter((path) => isSavedImage(owner, path)));
   if (!candidates.size) return true;
   const pageSize = 100;
-  for (let offset = 0; candidates.size; offset += pageSize) {
-    const { data, error } = await db
+  let cursor = "";
+  while (candidates.size) {
+    // Offset pages can skip a referenced note if another note is deleted
+    // before the current page. Continue from the last immutable note ID.
+    const query = db
       .from("notes")
-      .select("content")
+      .select("id,content")
       .eq("owner_id", owner)
       .order("id")
-      .range(offset, offset + pageSize - 1);
+      .limit(pageSize);
+    const { data, error } = await (cursor ? query.gt("id", cursor) : query);
     if (error) return false;
     for (const row of data) {
       for (const path of savedDocumentImages(row.content))
         candidates.delete(path);
     }
     if (data.length < pageSize) break;
+    cursor = data[data.length - 1].id;
   }
   if (!candidates.size) return true;
-  const covers = await db
-    .from("tours")
-    .select("cover_path")
-    .eq("owner_id", owner)
-    .in("cover_path", [...candidates]);
-  if (covers.error) return false;
-  for (const row of covers.data)
-    if (row.cover_path) candidates.delete(row.cover_path);
-  return (
-    !candidates.size ||
-    !(await db.storage.from(images).remove([...candidates])).error
-  );
+  const remaining = [...candidates];
+  let removed = true;
+  // Limit the PostgREST URL length and each Storage deletion batch.
+  for (let offset = 0; offset < remaining.length; offset += 50) {
+    const batch = remaining.slice(offset, offset + 50);
+    const covers = await db
+      .from("tours")
+      .select("cover_path")
+      .eq("owner_id", owner)
+      .in("cover_path", batch);
+    if (covers.error) return false;
+    const referenced = new Set(covers.data.map((row) => row.cover_path));
+    const unreferenced = batch.filter((path) => !referenced.has(path));
+    if (
+      unreferenced.length &&
+      (await db.storage.from(images).remove(unreferenced)).error
+    )
+      removed = false;
+  }
+  return removed;
 }
 
 export async function stopImages(session: HandbookSession, stop: string) {

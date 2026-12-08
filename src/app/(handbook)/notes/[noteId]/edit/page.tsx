@@ -4,7 +4,7 @@ import { isNoteType } from "@/features/preview/note-types";
 import { GuideNoteEditor } from "@/features/notes/editor";
 import { noteHref, noteTour, readNote } from "@/features/notes/data";
 import { noteImagePaths } from "@/features/notes/content";
-import { signedNoteImages } from "@/features/notes/media";
+import { noteImageUrls } from "@/features/notes/media";
 import { parseNote } from "@/features/notes/validation";
 import { Breadcrumb, PageHeader } from "@/components/handbook/page";
 import { PageContainer } from "@/components/handbook/layout";
@@ -34,7 +34,7 @@ export default async function EditNote({
             tour={tour?.id}
             back={back}
             existing={{ id: note.id, revision: note.updated_at }}
-            images={await signedNoteImages(session, noteImagePaths(parsed.doc))}
+            images={noteImageUrls(session, noteImagePaths(parsed.doc))}
             initial={{
               title: note.title,
               type: isNoteType(note.type) ? note.type : "general",
