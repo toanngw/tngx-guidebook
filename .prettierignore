@@ -1,0 +1,11 @@
+.next/
+out/
+coverage/
+next-env.d.ts
+package-lock.json
+# Preserve the formatting of the existing project documents.
+AGENTS.md
+PROJECT.md
+DESIGN_SYSTEM.md
+ROADMAP.md
+PHASE_1.md

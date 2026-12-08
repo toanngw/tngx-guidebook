@@ -1,8 +1,8 @@
 # Phase 1 — Foundation & Core MVP
 
-**Status:** Not started.  
+**Status:** In progress.\
 **Release target:** v0.1 — private online guidebook.  
-**Current milestone:** P1.1 is the recommended first task; implement only when the user instructs you to do so.
+**Current milestone:** P1.1 verified locally and pending user review. P1.2 awaits authorization.
 
 Read `AGENTS.md`, `PROJECT.md`, `DESIGN_SYSTEM.md`, and `ROADMAP.md` before implementation. Keep this file updated as the source of truth for Phase 1 progress. Do not proceed to later milestones automatically.
 
@@ -78,11 +78,11 @@ Use npm scripts for development and checks: `dev`, `build`, `start`, `lint`, `ty
 
 ### P1.1 — Project Setup
 
-- [ ] Inspect existing workspace and preserve all five project documents.
-- [ ] Initialize Next.js App Router + TypeScript strict + Tailwind CSS in the repository root. If scaffolding refuses a nonempty directory, use a temporary scaffold and merge safely; never delete instructions or overwrite user files.
-- [ ] Configure shadcn/ui, Lucide React, Geist Sans, ESLint and Prettier; add only needed dependencies. Initialize conventional feature folders, environment template, `.gitignore`, npm lockfile and README. Use a simple starter page.
-- [ ] Set up scripts and record actual Node/npm/package versions. Verify `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`; check `npm run dev` when possible.
-- [ ] No business features, real DB integration, or later-phase dependencies yet.
+- [x] Inspect existing workspace and preserve all five project documents.
+- [x] Initialize Next.js App Router + TypeScript strict + Tailwind CSS in the repository root. If scaffolding refuses a nonempty directory, use a temporary scaffold and merge safely; never delete instructions or overwrite user files.
+- [x] Configure shadcn/ui, Lucide React, Geist Sans, ESLint and Prettier; add only needed dependencies. Initialize conventional feature folders, environment template, `.gitignore`, npm lockfile and README. Use a simple starter page.
+- [x] Set up scripts and record actual Node/npm/package versions. Verify `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`; check `npm run dev` when possible.
+- [x] No business features, real DB integration, or later-phase dependencies yet.
 
 **Acceptance:** Clean local project runs at localhost and builds without live credentials; docs preserved; no secrets tracked. Report all actual checks and stop.
 
@@ -144,7 +144,7 @@ No global search, tags, bookmarks, view history, specialized templates, structur
 
 | Milestone | Status | Verification / blockers |
 |---|---|---|
-| P1.1 | Not started | — |
+| P1.1 | Verified | Local dev, clean install, lint, typecheck, formatting and production build passed without Supabase credentials. User review pending. |
 | P1.2 | Not started | — |
 | P1.3 | Not started | — |
 | P1.4 | Not started | — |
@@ -156,3 +156,12 @@ Status values: Not started / In progress / Blocked / Ready for review / Verified
 ### Implementation log
 
 Append an entry after each milestone: date, milestone, changes/files, commands and actual results, manual checks, decisions, blockers, and remaining work. Initial state: documentation prepared; no application code, remote setup, or tests performed yet.
+
+#### 2026-12-08 · P1.1 Project Setup
+
+- Added the static App Router starter in `src/app/`, conventional project directories, shadcn aliases and class helper, ESLint and Prettier configuration, npm scripts and lockfile, and local setup instructions in `README.md`. Added the empty Supabase template and verified Git ignores local environment files. The other four project documents match their committed contents.
+- Verified with Node.js 24.23.0 LTS and npm 11.21.3 on macOS arm64. Selected Next.js 16.5.1, React and React DOM 19.3.1, TypeScript 5.9.3, Tailwind CSS and its PostCSS plugin 4.3.5, PostCSS 8.5.34, Geist 1.9.2, Lucide React 1.88.0, clsx 2.1.1, tailwind-merge 3.7.3, ESLint 9.39.5, eslint-config-next 16.5.1, eslint-config-prettier 10.1.9, and Prettier 3.10.2. Type definitions use Node 24.19.4, React 19.3.3 and React DOM 19.3.0. shadcn/ui is configured through `components.json` and local source.
+- A clean `npm ci` passed from the lockfile using the cached packages. `npm run lint`, `npm run typecheck`, `npm run format:check` and `npm run build` passed. The build prerendered the home page with both Supabase environment variables unset.
+- `npm run dev -- --hostname 127.0.0.1 --port 3000` served the home page with HTTP 200. Playwright verified the heading, main landmark, Geist font, favicon and absence of horizontal overflow at 360 × 800, 390 × 844, 768 × 1024, 1024 × 768 and 1440 × 900 CSS pixels. These were browser viewports. Physical devices were outside this check.
+- Selected Webpack for development and builds after Turbopack failed to bind a local worker port. ESLint 9 remains necessary for the peer ranges of several plugins bundled with Next.js, and npm reports the major as deprecated. Disabled Next.js agent rule and upgrade generation to preserve the repository's existing agent instructions.
+- Local review requires Node.js 24 LTS, `npm ci` and `npm run dev`. Supabase configuration is first needed in P1.3. P1.2 UI Foundation awaits the user's review and authorization.

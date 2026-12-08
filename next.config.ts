@@ -1,0 +1,11 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  // Keep the repository's hand-maintained agent instructions intact.
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
+};
+
+export default nextConfig;
