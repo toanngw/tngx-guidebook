@@ -2,7 +2,7 @@
 
 **Status:** In progress.\
 **Release target:** v0.1 — private online guidebook.  
-**Current milestone:** P1.2 is ready for visual review. P1.3 awaits approval.
+**Current milestone:** P1.3 is verified and awaiting owner review. P1.4 has not started.
 
 Read `AGENTS.md`, `PROJECT.md`, `DESIGN_SYSTEM.md`, and `ROADMAP.md` before implementation. Keep this file updated as the source of truth for Phase 1 progress. Do not proceed to later milestones automatically.
 
@@ -98,11 +98,11 @@ Use npm scripts for development and checks: `dev`, `build`, `start`, `lint`, `ty
 
 ### P1.3 — Database & Authentication
 
-- [ ] Add Supabase SDK/SSR and Zod; create server/browser clients, session handling and protected routes.
-- [ ] Create versioned migrations for profiles/tours/stops/tour_stops/notes, constraints, timestamps, indexes, RLS, and private storage setup/policies. Generate DB types and document account provisioning.
-- [ ] Implement login/logout and profile initialization. Remove or isolate development fixtures from runtime pages. Real auth cannot be bypassed by mock data.
-- [ ] Verify valid/invalid login, logout, protected routes, anonymous denial and cross-owner SELECT/INSERT/UPDATE/DELETE denial, including composite relations and storage. Use two test accounts with owner authorization; do not publish credentials.
-- [ ] Provide migration instructions if remote access or authorization is unavailable; report verification blockers and keep affected checklist items open.
+- [x] Add Supabase SDK/SSR and Zod; create server/browser clients, session handling and protected routes.
+- [x] Create versioned migrations for profiles/tours/stops/tour_stops/notes, constraints, timestamps, indexes, RLS, and private storage setup/policies. Generate DB types and document account provisioning.
+- [x] Implement login/logout and profile initialization. Remove or isolate development fixtures from runtime pages. Real auth cannot be bypassed by mock data.
+- [x] Verify valid/invalid login, logout, protected routes, anonymous denial and cross-owner SELECT/INSERT/UPDATE/DELETE denial, including composite relations and storage. Use two test accounts with owner authorization; do not publish credentials.
+- [x] Provide migration instructions if remote access or authorization is unavailable; report verification blockers and keep affected checklist items open.
 
 **Acceptance:** Real authenticated session and private DB schema are verified; user A cannot access or link user B's data, even via direct API. No real internal material in fixtures.
 
@@ -145,8 +145,8 @@ No global search, tags, bookmarks, view history, specialized templates, structur
 | Milestone | Status | Verification / blockers |
 |---|---|---|
 | P1.1 | Verified | User approved. Local dev, clean install, lint, typecheck, formatting and production build passed without Supabase credentials. |
-| P1.2 | Ready for review | Build and navigation checks passed without credentials. Verified 85 preview URLs and seven missing URLs in both modes. Visual approval pending. |
-| P1.3 | Not started | — |
+| P1.2 | Verified | Visually approved and committed. Build and navigation checks passed, including the routing follow-up. |
+| P1.3 | Verified | Hosted migration, Auth, two-account Data and Storage isolation, cleanup, and local checks passed. Awaiting owner review. |
 | P1.4 | Not started | — |
 | P1.5 | Not started | — |
 | P1.6 | Not started | — |
@@ -195,3 +195,42 @@ Append an entry after each milestone: date, milestone, changes/files, commands a
 - Rechecked 82 preview page URLs, including every valid tour-context variation, and all three WebP covers. All 85 returned HTTP 200 in development and HTTP 404 in production. Verified the cover responses' media type and WebP signature in development. The public home `/` and favicon `/icon.svg` returned HTTP 200 in both modes.
 - Seven intentionally invalid URLs returned HTTP 404 in both modes. They were `/tours/missing`, `/stops/missing`, `/notes/missing`, `/notes/missing/edit`, `/stops/missing/notes/new`, `/preview-images/missing.webp`, and `/missing`. Playwright also confirmed the missing-page UI for the five invalid dynamic page URLs.
 - Playwright navigation passed at 360 × 800, 390 × 844, 768 × 1024, 1024 × 768, and 1440 × 900. Lint, TypeScript, Prettier, and the production build passed using a copy without Supabase credentials. Visual approval remains pending.
+
+#### 2026-12-08 · P1.3 Database & Authentication
+
+- The user visually approved and committed P1.2 and authorized P1.3. Added Supabase JS 2.120.0, Supabase SSR 0.12.7, Zod 4.6.7 and the Next.js `server-only` marker. Cookie-based SSR refresh runs in `src/proxy.ts`, forwards refreshed cookies and uses private, non-cacheable responses. Server routes and sign-out verify token claims and sign-in validates submitted fields. The app uses only the publishable key. Login preserves the approved form, with a pending state and safe error messages. Account and the handbook home require a verified session. Fixture navigation, data and assets require `GUIDEBOOK_PREVIEW=1` in development. Production offers sign-in and a protected handbook shell, with content management reserved for subsequent milestones.
+- The migration `supabase/migrations/20261208000000_handbook_foundation.sql` defines profiles, tours, stops, tour_stops and notes, a private `handbook-images` bucket with owner and path policies, timestamps and indexes. Composite foreign keys enforce ownership of referenced records. Deleting a tour cascades only to its itinerary links, while attached stops resist deletion. Account deletion requires clearing relational content and owned Storage objects first. The auth insert trigger and backfill create profile rows. The deferrable itinerary constraint supports the atomic reorder work planned in P1.4. Generated `src/types/database.ts` by introspecting the applied local migration with Supabase typegen.
+- Applied the migration to disposable PostgreSQL via PGlite with minimal Auth and Storage schemas. Verified profile backfill and provisioning, anonymous database and media denial, two-role owner isolation, forbidden cross-owner references and reassignment, JSON shape checks, shared-stop preservation and private media row policies. The reusable SQL assertions are in `supabase/tests/handbook_rls.sql`. Hosted Data and Storage API isolation have yet to be tested.
+- Lint, TypeScript, formatting and the production build passed. Eight environment validation cases passed, including missing, malformed and privileged-key inputs. At 390 × 844 and 1440 × 900, Playwright exercised the production build against an isolated Auth protocol endpoint using the real SDK, including invalid credentials, login, protected redirects, persistence on reload, refresh cookie rotation, forged-cookie rejection, sign-out and production fixture isolation. Explicit development preview navigation and its cover also passed. These were browser checks and local integration tests. The Auth endpoint used for successful flows was a test double.
+- The hosted Auth settings endpoint responded and email auth was enabled. A synthetic invalid login was denied. Public signup was still enabled in the hosted project. Disable it in Authentication settings before applying the reviewed migration, then provision authorized accounts and verify valid hosted login, refresh, sign-out, and two-account Data and Storage API isolation. No hosted configuration, accounts, migrations, or schema were changed.
+
+#### 2026-12-08 · P1.3 hosted migration
+
+- Verified public signup and anonymous authentication were disabled, with Email and Confirm email enabled. Preflight found zero Auth accounts and no schema or migration-history conflicts. Supabase CLI 3.5.0 dry run listed only `20261208000000_handbook_foundation.sql` on `guidebook` (`nkembzvhhigkvfogfrrj`), which the CLI labels `production`. Applied that migration with the approved `supabase db push --remote --yes`. The CLI showed version `20261208000000` in both histories, and MCP independently confirmed the remote version.
+- MCP verified all five application tables, 25 constraints, 14 indexes, five timestamp triggers and five owner-scoped RLS policies. It also verified the Auth insert trigger and profile function, and the private `handbook-images` bucket with its 5 MiB limit, JPEG/PNG/WebP allowlist and two owner/path policies. Auth and profiles both had zero rows. Runtime provisioning remains untested on the hosted project.
+- Regenerated `src/types/database.ts` from the hosted `public` schema through Supabase MCP. The security advisor returned no findings. The performance advisor reported an uncovered `tour_stops_tour_id_owner_id_fkey` and six unused indexes, all informational. No schema changes were made in response.
+- Lint and TypeScript checks passed. The formatting check flagged the CLI configuration at `supabase/config.jsonc` and generated link metadata at `supabase/.temp/linked-project.json`. Stopped at that failure as requested. The production build remains pending.
+- Hosted acceptance still requires valid and invalid login, profile provisioning, session persistence and refresh, logout, protected redirects, and anonymous and cross-account checks through the Data and Storage APIs. Test account and fixture creation require separate approval.
+
+#### 2026-12-08 · P1.3 post-migration verification
+
+- Formatted `supabase/config.jsonc` and verified the parsed settings were identical before and after. Added Prettier exclusions for `supabase/.temp/` and `supabase/.branches/`, both already ignored by Git. Verified no files in either directory are tracked. The generated link metadata and migration file had identical checksums before and after. MCP still reports remote version `20261208000000`.
+- `npm run lint`, `npm run typecheck`, `npm run format:check`, and `npm run build` all passed on Node.js 23.3.0. Type checking and the build emitted Node's experimental CommonJS/ESM interoperability warning. The project baseline remains Node.js 24 LTS.
+- Reviewed the informational performance findings from the hosted advisor. The uncovered foreign key is `public.tour_stops.tour_stops_tour_id_owner_id_fkey` on `(tour_id, owner_id)`, referencing `public.tours (id, owner_id)`. The six indexes with no recorded use were `tours_owner_idx`, `stops_owner_idx`, `tour_stops_owner_idx`, `tour_stops_stop_idx`, `notes_owner_idx`, and `notes_stop_updated_idx`. The schema had just been applied and had no application data. Index definitions and hosted schema were preserved.
+- Hosted acceptance is pending. Provision two temporary, confirmed test users in the authorized disposable project's **Authentication → Users** after approval. Store unique credentials in a password manager. Enter them directly in isolated browser sessions or inject them into a local test process via the secret store. Keep passwords and session tokens out of chat, command arguments, logs, and Git. See the README for the Auth, Data and Storage checks.
+
+#### P1.3 hosted acceptance checks
+
+- MCP confirmed project `nkembzvhhigkvfogfrrj`, migration `20261208000000`, and two confirmed Auth accounts with matching profiles named Test User A and Test User B. All four business tables and Storage objects were empty at preflight. Git ignores `.env.test.local`, and the file is untracked.
+- Both accounts passed invalid-password rejection, valid login, authenticated reads of their own provisioned profiles, SDK session restoration, refresh-token rotation, and local sign-out. The initial label assertion failed because credential slot A belongs to profile B and slot B belongs to profile A. The rerun verified the two distinct accounts and both expected names. Credentials and tokens stayed inside the test process.
+- Anonymous Data API reads returned HTTP 401 on all five application tables. The local production build returned HTTP 307 to `/login` for anonymous requests to `/` and `/account`. Lint, TypeScript, Prettier, and the production build passed on Node.js 24.23.0 LTS.
+- Fixture-based CRUD, cross-owner and Storage checks were held because the README specifies a disposable hosted project and the linked target is labeled `production`. No fixtures were created and both accounts and profiles were preserved. Browser sign-in and post-sign-out navigation, the disposable local SQL suite, and the hosted write and Storage assertions were outside this run. P1.3 acceptance remains open.
+
+#### P1.3 final hosted verification
+
+- The owner authorized a one-time fixture-testing exception for the empty development project `guidebook` (`nkembzvhhigkvfogfrrj)), despite its CLI `production` label. The disposable-hosted-project requirement continues to apply to future fixture runs. MCP confirmed migration `20261208000000` and zero business and Storage rows before testing.
+- The production build passed browser valid and invalid sign-in, protected navigation, reload persistence, sign-out, and redirects from `/` and `/account` after sign-out. Headless Chrome ran at 390 × 844 and 1440 × 900 CSS pixels, one isolated session per existing test account. SDK refresh-token rotation and profile reads passed in the preceding hosted checks.
+- Using the publishable key and both users' authenticated UUIDs, verified owner create, read, update, and delete for tours, stops, itinerary links, and notes. Verified anonymous read denial, cross-owner read/insert/update/delete denial in both directions, rejection of cross-owner note and itinerary references, and preservation of a shared stop, its note, and its other itinerary link when deleting a tour.
+- Verified private Storage upload, download, update and deletion for both owners. Verified anonymous and opposite-owner upload, download, update and deletion denial. The first run stopped on a Storage byte comparison, and cleanup returned the project to its empty baseline. The rerun used cache-busting downloads and verified the replacement bytes immediately after upload update and again after denied modification attempts.
+- Cleanup used tracked synthetic row identifiers and object paths. MCP verified zero tours, stops, itinerary links, notes, or Storage objects, with both confirmed Auth users and profiles intact and migration history unchanged.
+- The disposable `handbook_rls.sql` suite passed under PGlite using minimal Auth and Storage schemas. Lint, type checking, formatting, and the production build passed on Node.js 24.23.0 LTS. This verification used browser viewports and a disposable PostgreSQL harness. Physical devices and a local Supabase stack were outside this run.

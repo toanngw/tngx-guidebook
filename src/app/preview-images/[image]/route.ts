@@ -1,10 +1,12 @@
+import { isPreviewEnabled } from "@/features/preview/mode";
+
 const files = new Set(["full-day.webp", "half-day.webp", "cycling.webp"]);
 
 export async function GET(
   _request: Request,
   { params }: RouteContext<"/preview-images/[image]">,
 ) {
-  if (process.env.NODE_ENV !== "development") {
+  if (!isPreviewEnabled()) {
     return new Response(null, { status: 404 });
   }
 

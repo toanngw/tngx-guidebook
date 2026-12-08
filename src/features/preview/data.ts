@@ -1,3 +1,5 @@
+import { requireUser } from "@/features/auth/session";
+import { isPreviewEnabled } from "./mode";
 import { notFound } from "next/navigation";
 import type { PreviewNote, PreviewTour } from "./fixtures";
 
@@ -6,12 +8,11 @@ const loadFixtures =
     ? () => import("./fixtures")
     : undefined;
 
-export function requirePreview() {
-  if (process.env.NODE_ENV !== "development") notFound();
-}
-
 export async function getPreviewData() {
-  if (!loadFixtures) notFound();
+  if (!loadFixtures || !isPreviewEnabled()) {
+    await requireUser();
+    notFound();
+  }
   const { tours, stops, notes } = await loadFixtures();
   const notesFor = (stopId: string) =>
     notes

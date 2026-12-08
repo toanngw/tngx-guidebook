@@ -7,7 +7,13 @@ import { Brand, PageContainer } from "./layout";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
-export function HandbookNavigation({ children }: { children: ReactNode }) {
+export function HandbookNavigation({
+  children,
+  preview = false,
+}: {
+  children: ReactNode;
+  preview?: boolean;
+}) {
   const path = usePathname();
   const login = path === "/login";
   const focused =
@@ -21,15 +27,17 @@ export function HandbookNavigation({ children }: { children: ReactNode }) {
       current:
         path === "/"
           ? ("page" as const)
-          : !login
+          : !login && path !== "/account"
             ? ("location" as const)
             : undefined,
     },
     {
-      href: "/login",
-      label: "Sign in",
+      href: preview ? "/login" : "/account",
+      label: preview ? "Sign in" : "Account",
       icon: UserRound,
-      current: login ? ("page" as const) : undefined,
+      current: (preview ? login : path === "/account")
+        ? ("page" as const)
+        : undefined,
     },
   ];
 
@@ -67,11 +75,13 @@ export function HandbookNavigation({ children }: { children: ReactNode }) {
           )}
         </PageContainer>
       </header>
-      <div className="border-b border-border bg-card">
-        <PageContainer className="py-2 text-[13px] leading-snug font-medium text-muted-foreground">
-          UI preview <span aria-hidden="true">·</span> Illustrative content
-        </PageContainer>
-      </div>
+      {preview && (
+        <div className="border-b border-border bg-card">
+          <PageContainer className="py-2 text-[13px] leading-snug font-medium text-muted-foreground">
+            UI preview <span aria-hidden="true">·</span> Illustrative content
+          </PageContainer>
+        </div>
+      )}
       <main
         id="main-content"
         tabIndex={-1}

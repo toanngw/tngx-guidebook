@@ -1,27 +1,36 @@
 import { HandbookNavigation } from "@/components/handbook/navigation";
 import { TourCard } from "@/components/handbook/collection";
-import { Brand, PageContainer } from "@/components/handbook/layout";
+import { PageContainer } from "@/components/handbook/layout";
 import { EmptyState, PageHeader } from "@/components/handbook/page";
+import { requireUser } from "@/features/auth/session";
+import { isPreviewEnabled } from "@/features/preview/mode";
 import { getPreviewData } from "@/features/preview/data";
 
 export default async function Home() {
-  if (process.env.NODE_ENV !== "development") {
+  if (!isPreviewEnabled()) {
+    await requireUser();
     return (
-      <main>
-        <PageContainer width="reading" className="py-16">
-          <Brand />
-          <p className="mt-3 text-muted-foreground">
-            Your personal field handbook.
-          </p>
+      <HandbookNavigation>
+        <PageContainer className="pt-8 sm:pt-12 lg:pt-16">
+          <PageHeader
+            title="Your tours"
+            description="Your personal field handbook."
+          />
+          <div className="mt-8 border-t border-border pt-6">
+            <EmptyState title="Tour management is coming next">
+              Your private handbook is ready for tour management in the next
+              milestone.
+            </EmptyState>
+          </div>
         </PageContainer>
-      </main>
+      </HandbookNavigation>
     );
   }
 
   const data = await getPreviewData();
 
   return (
-    <HandbookNavigation>
+    <HandbookNavigation preview>
       <PageContainer className="pt-8 sm:pt-12 lg:pt-16">
         <PageHeader
           eyebrow="Mekong Delta"
