@@ -163,13 +163,14 @@ export function NoteListItem({
   note,
   tour,
 }: {
-  note: PreviewNote;
-  tour?: PreviewTour;
+  note: Pick<PreviewNote, "id" | "title" | "type" | "excerpt" | "updated">;
+  tour?: Pick<PreviewTour, "id">;
 }) {
   return (
     <li className="border-b border-border last:border-0">
       <RouteLink
         href={notePath(note.id, tour)}
+        aria-label={note.title}
         className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-4 motion-safe:transition-colors hover:bg-card sm:px-3"
       >
         <div>
@@ -179,7 +180,7 @@ export function NoteListItem({
           <h3 className="mt-1 text-lg leading-snug font-semibold tracking-tight [overflow-wrap:anywhere] group-hover:text-accent-foreground">
             {note.title}
           </h3>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
             {note.excerpt}
           </p>
           <time

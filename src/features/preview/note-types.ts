@@ -8,3 +8,7 @@ export const noteTypes = {
 } as const;
 
 export type NoteType = keyof typeof noteTypes;
+
+export function isNoteType(value: unknown): value is NoteType {
+  return typeof value === "string" && Object.hasOwn(noteTypes, value);
+}

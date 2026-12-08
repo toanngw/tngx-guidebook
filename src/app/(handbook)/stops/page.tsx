@@ -17,6 +17,7 @@ export default async function StopLibrary({
     .order("title")
     .order("id");
   if (error) throw new Error("Could not load the stop library.");
+  const { notice } = await searchParams;
   return (
     <PageContainer width="detail" className="pt-5 sm:pt-8">
       <Breadcrumb href="/" label="Explore" />
@@ -30,9 +31,11 @@ export default async function StopLibrary({
           </RouteLink>
         }
       />
-      {(await searchParams).notice === "deleted" && (
+      {(notice === "deleted" || notice === "stop-cleanup") && (
         <p role="status" className="mt-4 text-sm text-accent-foreground">
-          Stop deleted.
+          {notice === "deleted"
+            ? "Stop deleted."
+            : "Stop deleted. Some note image cleanup couldn’t be confirmed."}
         </p>
       )}
       <div className="mt-7 border-t border-border">

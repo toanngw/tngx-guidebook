@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { handbookSession, images, type HandbookSession } from "./data";
 import { detailsSchema, idSchema, revisionSchema, tourSchema } from "./schema";
+import { removeUnreferencedImages, stopImages } from "@/features/notes/media";
 import { inspectCover } from "./upload";
 
 export type Feedback = { error?: string; success?: string };
@@ -271,12 +272,16 @@ export async function deleteStop(
   id: string,
   revision: string,
 ): Promise<Feedback> {
-  const { db, owner } = await handbookSession(true);
+  const session = await handbookSession(true);
+  const { db, owner } = session;
   if (
     !idSchema.safeParse(id).success ||
     !revisionSchema.safeParse(revision).success
   )
     return invalid;
+  const paths = await stopImages(session, id);
+  if (!paths)
+    return { error: "Couldn’t check the stop’s note images. Try again." };
   const result = await db
     .from("stops")
     .delete()
@@ -292,8 +297,9 @@ export async function deleteStop(
     };
   if (result.error) return { error: "The stop couldn’t be deleted." };
   if (!result.data) return stale;
+  const cleaned = await removeUnreferencedImages(session, paths);
   revalidatePath("/stops");
-  redirect("/stops?notice=deleted");
+  redirect(cleaned ? "/stops?notice=deleted" : "/stops?notice=stop-cleanup");
 }
 
 const linkSchema = z.object({ tour: idSchema, stop: idSchema });

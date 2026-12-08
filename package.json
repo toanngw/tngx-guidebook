@@ -14,11 +14,19 @@
     "format:check": "prettier --check .",
     "format": "prettier --write .",
     "test:rls": "psql -X -h 127.0.0.1 -p 54322 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/handbook_rls.sql",
-    "test:itinerary": "psql -X -h 127.0.0.1 -p 54322 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/itinerary_reorder.sql"
+    "test:itinerary": "psql -X -h 127.0.0.1 -p 54322 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/itinerary_reorder.sql",
+    "test:notes": "node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/note-content.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",
+    "@tiptap/core": "3.35.2",
+    "@tiptap/extension-image": "3.35.2",
+    "@tiptap/extension-list": "3.35.2",
+    "@tiptap/extension-table": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/react": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
     "clsx": "2.1.1",
     "geist": "1.9.2",
     "lucide-react": "1.88.0",

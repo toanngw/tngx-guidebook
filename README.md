@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000>. Normal development and production both require a Supabase session to open the handbook. The Login screen shows a configuration message when the public settings are missing or invalid. Explore lists your saved tours. Use **New tour** to create a tour and **Stop library** to create or edit reusable stops. A tour’s itinerary can attach existing stops, add a new stop, move stops up or down, and detach stops. Note authoring is planned for P1.5.
+Open <http://localhost:3000>. Normal development and production both require a Supabase session to open the handbook. The Login screen shows a configuration message when the public settings are missing or invalid. Explore lists your saved tours. Use **New tour** to create a tour and **Stop library** to create or edit reusable stops. A tour’s itinerary can attach existing stops, add a new stop, move stops up or down, and detach stops. Open a stop and choose **New note** to write a guide note.
 
 To reopen the approved illustrative UI without signing in, start a separate development server with `GUIDEBOOK_PREVIEW=1 npm run dev`. The sign-in screen in that mode is read-only, and the preview editor keeps changes only while that screen is open. Production builds ignore the preview switch.
 
@@ -51,6 +51,20 @@ For hosted smoke testing, first obtain permission for temporary fixtures on the 
 
 The final P1.4 smoke test ran the local production build against hosted Supabase using two explicitly approved accounts verified by authenticated email and UUID. It passed Tour and Stop CRUD, stop and note counts, shared-stop preservation, two-tab stale reorder rejection, cross-owner denial in both directions, and private cover validation, delivery, replacement, removal, and cleanup. MCP confirmed zero business rows and Storage objects after cleanup, with all three accounts and profiles preserved. The one-time exception for this run has expired. No Vercel deployment was tested.
 
+## Guide notes
+
+Notes belong to a reusable stop and appear through every tour that uses it. The open-source Tiptap 3.35.2 editor supports headings, paragraphs, bold, italic, underline, lists, checklists, quotes, links, dividers, tables, images, undo, and redo. Choose **Save note** to persist changes. Failed saves leave the draft in the editor. A stale edit prompts you to copy your changes before reloading. Drafts live in the current tab until saved.
+
+The existing `notes.content` stores validated Tiptap JSON and `notes.content_text` holds derived Unicode plain text for later search. The reader renders validated nodes with React, and links allow HTTP, HTTPS, and mailto. This milestone requires no migration.
+
+Inline JPEG, PNG, or WebP images are previewed locally until Save. Each file uploads in a separate request and is capped at 3 MiB. The application checks file signatures and caps notes at 12 image nodes. Files pass through the owner’s private `note-staging/` folder and are copied to unique `note-images/` paths for the save. The note stores stable paths and receives short-lived signed URLs on render. Reload the note or editor for fresh URLs if an image has expired.
+
+The app cleans up staging files after save or a handled failure. It checks for saved references before removing old images after replacement or deletion. If a request is interrupted and cleanup cannot be confirmed, pause editing and inspect that owner’s `note-staging/` and `note-images/` folders. Delete only abandoned staging objects or image paths confirmed absent from the owner’s saved note JSON and tour cover references. Keep any object whose reference status is uncertain.
+
+P1.5 passed lint, TypeScript, formatting, production build, four note tests, and both SQL suites on Node.js 24.23.0 LTS. The production build passed loopback browser verification at 360 × 800, 390 × 844, 768 × 1024, 1024 × 768, and 1440 × 900. Desktop and mobile captures are in `artifacts/p1.5/`.
+
+Hosted P1.5 integration used the local production build and two approved accounts. It verified note CRUD, rich-text JSON and bilingual plain text, shared tour counts, stale-save protection, bidirectional owner isolation, and private JPEG, PNG, and WebP promotion, signing, replacement, and cleanup. Signed image URLs grant temporary bearer access. MCP confirmed zero remaining fixture rows and objects and preserved all three accounts and profiles. The one-time test exception has expired. Future hosted fixture tests require separate authorization. Vercel, physical-device, and screen-reader checks remain pending.
+
 ## Commands
 
 | Command                  | Purpose                                                                      |
@@ -64,5 +78,6 @@ The final P1.4 smoke test ran the local production build against hosted Supabase
 | `npm run start`          | Serve the production build locally                                           |
 | `npm run test:rls`       | Run SQL ownership and integrity assertions against disposable local Supabase |
 | `npm run test:itinerary` | Run atomic reorder and stale-position assertions after both local migrations |
+| `npm run test:notes`     | Run document, safe-link, image-path and upload-validation tests              |
 
 See [PHASE_1.md](PHASE_1.md) for progress and verification. Deployment is planned for P1.6.

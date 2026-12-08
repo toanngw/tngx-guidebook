@@ -2,7 +2,7 @@
 
 **Status:** In progress.\
 **Release target:** v0.1 — private online guidebook.  
-**Current milestone:** P1.4 is verified and awaits owner review. P1.5 has not started.
+**Current milestone:** P1.5 is verified and awaits owner review. P1.6 has not started.
 
 Read `AGENTS.md`, `PROJECT.md`, `DESIGN_SYSTEM.md`, and `ROADMAP.md` before implementation. Keep this file updated as the source of truth for Phase 1 progress. Do not proceed to later milestones automatically.
 
@@ -120,11 +120,12 @@ Use npm scripts for development and checks: `dev`, `build`, `start`, `lint`, `ty
 
 ### P1.5 — Guide Notes & Editor
 
-- [ ] Integrate Tiptap and safe rendering using compatible open-source extensions.
-- [ ] Implement note create/read/edit/delete, optional type, explicit save, unsaved-change protection and feedback.
-- [ ] Implement JSONB document persistence, derived plain text and safe authorized image uploads/refresh/cleanup.
-- [ ] Verify headings, formatting, links, lists, tables, checklist items, images, Vietnamese content, save failure and reload on a second device/session.
-- [ ] Verify notes on reused stops appear in all associated tours; deletion and authorization work as specified.
+- [x] Integrate Tiptap and safe rendering using compatible open-source extensions.
+- [x] Implement note create/read/edit/delete, optional type, explicit save, unsaved-change protection and feedback.
+- [x] Implement JSONB document persistence, derived plain text and safe authorized image uploads/refresh/cleanup.
+- [x] Verify formatting, Unicode, image handling, save failure, reload, and a stale second tab with the local browser and SQL harnesses.
+- [x] Verify that notes on reused stops appear through both associated tours, and check deletion and owner authorization locally.
+- [x] Verify hosted note and private Storage behavior with two authorized test accounts and confirm fixture cleanup.
 
 **Acceptance:** The user can write and save a formatted guide script on a laptop and read the same note online on mobile. No fake save status or unsafe content rendering.
 
@@ -149,8 +150,8 @@ No global search, tags, bookmarks, view history, specialized templates, structur
 | P1.1 | Verified | User approved. Local dev, clean install, lint, typecheck, formatting and production build passed without Supabase credentials. |
 | P1.2 | Verified | Visually approved and committed. Build and navigation checks passed, including the routing follow-up. |
 | P1.3 | Verified | Hosted and local checks passed. Owner approved and committed as `c3c8197`. |
-| P1.4 | Verified | Hosted migration, browser and API smoke tests, fixture cleanup, and local final checks passed. Awaiting owner review. |
-| P1.5 | Not started | — |
+| P1.4 | Verified | Hosted and local checks passed. Owner approved and committed as `e20f7a1`. |
+| P1.5 | Verified | Hosted note and Storage tests, cleanup, local build and regression checks passed. Awaiting owner review. |
 | P1.6 | Not started | — |
 
 Status values: Not started / In progress / Blocked / Ready for review / Verified. Only mark Verified after applicable acceptance criteria have been checked. Log user approval separately where required.
@@ -267,3 +268,21 @@ Append an entry after each milestone: date, milestone, changes/files, commands a
 - With the publishable key and each authenticated session, checked cross-owner read, insert, update and delete denial in both directions, cross-owner itinerary foreign keys, and cross-owner and anonymous reorder denial. Anonymous business-table reads were denied. Covers passed hosted signature and 3 MiB limit checks, signed delivery, unsigned anonymous denial, cross-owner download and signing denial, replacement, removal, and object cleanup. Signed links delivered the image without an Auth session, as expected for a bearer link.
 - Tracked synthetic row IDs, link keys and uploaded object paths. The final run cleaned up three tours, four stops, two notes, five itinerary links, and all tracked covers. Retried attempts were cleaned before continuing. MCP confirmed zero business rows or Storage objects, both migration versions unchanged, and all three accounts and profiles preserved. The one-time fixture exception expired with this run.
 - On Node.js 24.23.0 LTS, lint, TypeScript, formatting, and production build passed. Both SQL suites and six concurrency checks passed on disposable PostgreSQL 17.12. Vercel deployment verification, physical-device checks, screen-reader testing, and owner visual review remain outstanding. The leaked-password protection warning and uncovered composite foreign key remain documented. No Auth settings, indexes, or schema were changed.
+
+#### 2026-12-08 · P1.5 Guide Notes & Editor
+
+- Confirmed P1.1 through P1.4 are complete and the working tree started clean. Replaced the authenticated note stubs with stop-owned lists, create/edit screens, a reader and confirmed delete. Stop and tour context are validated for navigation. Linked tour and stop counts refresh after mutations. Previous/next note navigation remains in Phase 2 under the roadmap.
+- Added open-source Tiptap 3.35.2 packages. Validated bounded JSON against supported node and mark attributes and the editor schema, derived Unicode plain text, and rendered with React elements. Server Actions verify ownership and require the saved revision for edit and delete. Failed saves retain the draft. Cancel, internal links, and ordinary browser Back prompt on dirty drafts, and the editor registers the browser unload prompt. Native unload behavior remains browser-controlled.
+- Draft images are local previews until Save. One 3 MiB file travels per upload with server signature checks. The 4 MiB Server Action and 5 MiB bucket limits remain unchanged. Each save copies staged files to unique owner-scoped paths before committing the note. Saved JSON carries stable paths. Reads use signed URLs. Failed writes preserve previously saved image references, and cleanup protects shared saved references. Uncertain outcomes and abandoned staging files may need the README recovery procedure.
+- Node.js 24.23.0 LTS passed lint, TypeScript, Prettier, production build and four note validation tests. Both existing SQL regression suites and the six itinerary concurrency checks passed on disposable PostgreSQL 17.12. The browser used the production build and a loopback-only mock for Supabase Auth, Data and Storage.
+- Headless Chrome passed create/read/edit/delete, Vietnamese text and marks, checklist and table rendering, undo/redo, unsafe link rejection, private image rendering, oversized and invalid-signature rejection, canceled drafts, upload and save failure recovery, stale saves, forged cross-owner action denial, reload, shared counts, and reference-safe image cleanup. Checked 360 × 800, 390 × 844, 768 × 1024, 1024 × 768, and 1440 × 900. Reviewed desktop and mobile captures for the list, editor, reader, image dialog, and discard confirmation in `artifacts/p1.5/`.
+- No schema changes or hosted fixtures. Hosted two-account note and Storage copy/sign/delete checks require separate authorization. Physical-device, screen-reader, and Vercel verification remain pending. P1.6 has not started.
+
+#### P1.5 final hosted integration
+
+- The owner authorized a one-time exception on `guidebook` (`nkembzvhhigkvfogfrrj`). Verified the two test identities by authenticated email, distinct UUIDs and confirmed status. Verified own profile reads and that Git ignores the untracked local test credential file. The project started with zero business rows and Storage objects. The personal account was outside the sign-in and mutation scope.
+- The local production build connected to hosted Supabase passed note creation, reading, editing and confirmed deletion, JSON round-trip fidelity, English and Vietnamese `content_text`, reload, shared-stop visibility and count changes across two tours. Browser checks exercised formatting, a rejected unsafe link and unsaved-change protection. The two-tab stale attempt retained its draft and preserved the saved note and images.
+- The publishable key and each user's real session verified owner access and mutations, anonymous denial, cross-owner read/insert/update/delete denial and foreign stop references. Anonymous and cross-owner browser routes and forged note Server Actions were denied. Hosted SQL was used for aggregate preflight and cleanup verification only.
+- Valid JPEG, PNG and WebP passed separate uploads, private copy, signed delivery, and stable paths in JSON. Unsigned anonymous reads and anonymous signing were denied, as were cross-owner reads and signing in both directions. Invalid signatures and files above 3 MiB were rejected. Replacement and removal cleaned unreferenced images, while both browser deletion cases preserved any existing reference until it was removed. An injected failure interrupted only the run's synthetic note write after real Storage upload and copy. The old note and images remained, and the new objects were cleaned up.
+- Initial attempts encountered timeouts. A larger valid PNG did not finish during the test window, while a compact valid PNG passed. One staging object appeared after a timed-out attempt's first cleanup. Its exact manifest path was matched and removed through the authenticated owner's Storage API. Targeted retries covered the remaining save and deletion cases. The final MCP check showed zero tours, stops, itinerary links, notes, or Storage objects, both migration versions unchanged, all three accounts and profiles preserved, and the private bucket still at 5 MiB.
+- Node.js 24.23.0 LTS passed lint, type checking, formatting, production build, and four note-content/upload tests. Both SQL suites and six concurrency checks passed on disposable PostgreSQL 17.12. The final hosted browser checks used local Chrome at mobile and desktop viewports. Physical-device, screen-reader, Vercel and near-limit hosted upload success remain outside this verification. The one-time hosted fixture exception expired at the end of this run. No schema or Auth settings changed.

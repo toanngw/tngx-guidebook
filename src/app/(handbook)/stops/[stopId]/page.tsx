@@ -9,6 +9,7 @@ import { countLabel, getPreviewData, withTour } from "@/features/preview/data";
 import { handbookSession, stopRecord } from "@/features/management/data";
 import { isPreviewEnabled } from "@/features/preview/mode";
 import { ConfirmAction } from "@/features/management/controls";
+import { isNoteType } from "@/features/preview/note-types";
 import { deleteStop } from "@/features/management/actions";
 
 export default async function StopDetail({
@@ -88,7 +89,7 @@ async function LiveStop({
       .order("tour_id"),
     session.db
       .from("notes")
-      .select("id,title,content_text")
+      .select("id,title,type,content_text,updated_at")
       .eq("owner_id", session.owner)
       .eq("stop_id", id)
       .order("updated_at", { ascending: false })
@@ -162,28 +163,45 @@ async function LiveStop({
         aria-labelledby="guide-notes"
         className="mt-8 border-t border-border pt-5"
       >
-        <h2 id="guide-notes" className="mb-3 text-xl font-semibold">
-          Guide notes
-        </h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="guide-notes" className="text-xl font-semibold">
+            Guide notes
+          </h2>
+          <RouteLink
+            href={withTour(`/stops/${id}/notes/new`, tour)}
+            className={buttonClass()}
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            New note
+          </RouteLink>
+        </div>
+        {(context.notice === "note-deleted" ||
+          context.notice === "note-delete-cleanup") && (
+          <p role="status" className="mb-4 text-sm text-accent-foreground">
+            {context.notice === "note-deleted"
+              ? "Note deleted."
+              : "Note deleted. Some image cleanup couldn’t be confirmed."}
+          </p>
+        )}
         {notes.data.length ? (
           <ul>
             {notes.data.map((note) => (
-              <li
+              <NoteListItem
                 key={note.id}
-                className="border-b border-border py-3 last:border-0 [overflow-wrap:anywhere]"
-              >
-                <h3 className="font-semibold">{note.title}</h3>
-                {note.content_text && (
-                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                    {note.content_text}
-                  </p>
-                )}
-              </li>
+                tour={tour}
+                note={{
+                  id: note.id,
+                  title: note.title,
+                  type: isNoteType(note.type) ? note.type : "general",
+                  excerpt: note.content_text.slice(0, 280),
+                  updated: note.updated_at,
+                }}
+              />
             ))}
           </ul>
         ) : (
           <EmptyState title="No notes for this stop">
-            This stop has no saved guide notes.
+            Create a note for the details you’ll need on tour.
           </EmptyState>
         )}
       </section>
